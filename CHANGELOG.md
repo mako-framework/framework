@@ -13,6 +13,8 @@ The major version bump is due to upping the required PHP version from `8.5` to `
 	- `UnavailableForLegalReasonsException`
 	- `LengthRequiredException`
 	- `ContentTooLargeException`
+	- `BadGatewayException`
+	- `GatewayTimeoutException`
 * Added support for `QUERY` requests.
 * Added support for the following vector distances to the Postgres query compiler:
 	- `Manhattan` (L1)
