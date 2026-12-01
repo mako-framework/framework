@@ -9,17 +9,23 @@ namespace mako\http\response\senders;
 
 use Closure;
 use Generator;
+use InvalidArgumentException;
 use JsonSerializable;
 use mako\http\Request;
 use mako\http\Response;
 use mako\http\response\senders\stream\event\Event;
+use mako\http\response\senders\stream\event\Type;
 use mako\http\response\senders\stream\traits\StreamTrait;
 use Override;
 use Stringable;
 
 use function connection_aborted;
+use function count;
+use function explode;
 use function is_object;
 use function json_encode;
+use function preg_split;
+use function str_contains;
 
 /**
  * Event stream response.
@@ -62,12 +68,26 @@ class EventStream implements ResponseSenderInterface
 		$output = '';
 
 		foreach ($event->fields as $field) {
-			$output .= "{$field->type->value}: {$this->stringifyValue($field->value)}\n";
+			$value = $this->stringifyValue($field->value);
+
+			$lines = str_contains($value, "\r")
+				? preg_split('/\r\n|\r|\n/', $value)
+				: explode("\n", $value);
+
+			if (
+				count($lines) > 1
+				&& $field->type !== Type::Data
+				&& $field->type !== Type::Comment
+			) {
+				throw new InvalidArgumentException('Multiline values are only supported for data and comments.');
+			}
+
+			foreach ($lines as $line) {
+				$output .= "{$field->type->value}: {$line}\n";
+			}
 		}
 
-		$output .= "\n";
-
-		return $output;
+		return $output . "\n";
 	}
 
 	/**
@@ -88,8 +108,8 @@ class EventStream implements ResponseSenderInterface
 	 * {@inheritDoc}
 	 */
 	#[Override]
-    public function send(Request $request, Response $response): void
-    {
+	public function send(Request $request, Response $response): void
+	{
 		$response->setType('text/event-stream', 'UTF-8');
 
 		$response->headers->add('Connection', 'keep-alive');
@@ -107,5 +127,5 @@ class EventStream implements ResponseSenderInterface
 		// Send the stream
 
 		$this->sendStream();
-    }
+	}
 }

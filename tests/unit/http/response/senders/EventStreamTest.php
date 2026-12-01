@@ -78,6 +78,26 @@ class EventStreamTest extends TestCase
 	/**
 	 *
 	 */
+	public function testBasicEventStreamWithNewline(): void
+	{
+		$eventStream = Mockery::mock(EventStream::class, [function () {
+			yield new Event(
+				new Field(Type::Data, "hello\nworld!")
+			);
+		}]);
+
+		$eventStream->makePartial()->shouldAllowMockingProtectedMethods();
+
+		$eventStream->shouldReceive('eraseAndDisableOutputBuffers')->once();
+
+		$eventStream->shouldReceive('sendChunk')->once()->with("data: hello\ndata: world!\n\n");
+
+		$eventStream->send($this->getRequest(), $this->getResponse());
+	}
+
+	/**
+	 *
+	 */
 	public function testEventStreamWithMultipleFields(): void
 	{
 		$eventStream = Mockery::mock(EventStream::class, [function () {
