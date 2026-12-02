@@ -296,14 +296,6 @@ class File implements ResponseSenderInterface
 					($this->callback)($this->filePath, $success);
 				}
 			}
-
-			// Execute callback if there is one
-
-			if (!empty($this->callback)) {
-				$callback = $this->callback;
-
-				$callback($this->filePath);
-			}
 		}
 	}
 }
