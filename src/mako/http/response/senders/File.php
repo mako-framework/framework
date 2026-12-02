@@ -281,6 +281,7 @@ class File implements ResponseSenderInterface
 			}
 
 			// Send headers and the requested byte range
+			// and execute callback if we have one
 
 			$response->sendHeaders();
 
