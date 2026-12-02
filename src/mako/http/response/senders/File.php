@@ -284,7 +284,18 @@ class File implements ResponseSenderInterface
 
 			$response->sendHeaders();
 
-			$this->sendFile($range['start'], $range['end']);
+			$success = false;
+
+			try {
+				$this->sendFile($range['start'], $range['end']);
+
+				$success = true;
+			}
+			finally {
+				if (isset($this->callback)) {
+					($this->callback)($this->filePath, $success);
+				}
+			}
 
 			// Execute callback if there is one
 
