@@ -713,7 +713,7 @@ class Query extends QueryBuilder
 	 */
 	public function scope(string $scope, mixed ...$arguments): static
 	{
-		$this->model->{Str::snakeToCamel($scope) . 'Scope'}(...[$this, ...$arguments]);
+		$this->model->{Str::snakeToCamel($scope) . 'Scope'}($this, ...$arguments);
 
 		return $this;
 	}
