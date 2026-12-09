@@ -15,6 +15,7 @@ use mako\database\midgard\ResultSet;
 use Override;
 
 use function array_chunk;
+use function array_merge;
 use function array_shift;
 use function array_unique;
 use function count;
@@ -109,15 +110,15 @@ abstract class Relation extends Query
 		// then we'll load the records in appropriately sized chunks
 
 		if (count($keys) > static::EAGER_LOAD_CHUNK_SIZE) {
-			$records = [];
+			$chunks = [];
 
 			foreach (array_chunk($keys, static::EAGER_LOAD_CHUNK_SIZE) as $chunk) {
 				$query = clone $this;
 
-				$records = [...$records, ...$query->eagerCriterion($chunk)->all()->getItems()];
+				$chunks[] = $query->eagerCriterion($chunk)->all()->getItems();
 			}
 
-			return $this->createResultSet($records);
+			return $this->createResultSet(array_merge(...$chunks));
 		}
 
 		// The ammount of related records was small enough to be fetched in a single query
