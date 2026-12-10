@@ -75,17 +75,23 @@ class Arr
 	 */
 	public static function has(array $array, string $path): bool
 	{
-		$segments = explode('.', $path);
-
-		foreach ($segments as $segment) {
-			if (!is_array($array) || !array_key_exists($segment, $array)) {
-				return false;
-			}
-
-			$array = $array[$segment];
+		if (!str_contains($path, '.')) {
+			return array_key_exists($path, $array);
 		}
 
-		return true;
+		$segments = explode('.', $path);
+
+		$last = count($segments) - 1;
+
+		for ($i = 0; $i < $last; ++$i) {
+			$array = $array[$segments[$i]] ?? null;
+
+			if (!is_array($array)) {
+				return false;
+			}
+		}
+
+		return array_key_exists($segments[$last], $array);
 	}
 
 	/**
@@ -93,17 +99,23 @@ class Arr
 	 */
 	public static function get(array $array, string $path, mixed $default = null): mixed
 	{
-		$segments = explode('.', $path);
-
-		foreach ($segments as $segment) {
-			if (!is_array($array) || !array_key_exists($segment, $array)) {
-				return $default;
-			}
-
-			$array = $array[$segment];
+		if (!str_contains($path, '.')) {
+			return array_key_exists($path, $array) ? $array[$path] : $default;
 		}
 
-		return $array;
+		$segments = explode('.', $path);
+
+		$last = count($segments) - 1;
+
+		for ($i = 0; $i < $last; ++$i) {
+			$array = $array[$segments[$i]] ?? null;
+
+			if (!is_array($array)) {
+				return $default;
+			}
+		}
+
+		return array_key_exists($segments[$last], $array) ? $array[$segments[$last]] : $default;
 	}
 
 	/**
