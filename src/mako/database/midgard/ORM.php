@@ -451,7 +451,11 @@ abstract class ORM implements JsonSerializable, Stringable
 	{
 		$value = $this->cast($name, $value);
 
-		if (method_exists($this, "{$name}Mutator")) {
+		// PHP method names are case-insensitive and method_exists() lowercases the
+		// name before lookup. Passing an already lowercase name lets the engine skip
+		// allocating a lowercased copy.
+
+		if (method_exists($this, "{$name}mutator")) {
 			$this->columns[$name] = $this->{"{$name}Mutator"}($value);
 		}
 		else {
@@ -472,7 +476,11 @@ abstract class ORM implements JsonSerializable, Stringable
 	 */
 	public function getColumnValue(string $name): mixed
 	{
-		if (method_exists($this, "{$name}Accessor")) {
+		// PHP method names are case-insensitive and method_exists() lowercases the
+		// name before lookup. Passing an already lowercase name lets the engine skip
+		// allocating a lowercased copy.
+
+		if (method_exists($this, "{$name}accessor")) {
 			return $this->{"{$name}Accessor"}($this->columns[$name]);
 		}
 
