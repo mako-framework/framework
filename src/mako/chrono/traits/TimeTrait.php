@@ -12,6 +12,8 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use mako\chrono\exceptions\ChronoException;
+use mako\chrono\Time;
+use mako\chrono\TimeImmutable;
 use Override;
 
 use function getdate;
@@ -103,7 +105,11 @@ trait TimeTrait
 	#[Override]
 	public static function createFromTimestamp(float|int $timestamp, null|DateTimeZone|string $timezone = null): static
 	{
-		$time = static::createFromInterface(parent::createFromTimestamp($timestamp));
+		$time = parent::createFromTimestamp($timestamp);
+
+		if (static::class !== TimeImmutable::class && static::class !== Time::class) {
+			$time = static::createFromInterface($time);
+		}
 
 		return $timezone == null ? $time : $time->setTimezone($timezone);
 	}
@@ -138,8 +144,8 @@ trait TimeTrait
 
 		$date = parent::createFromFormat($format, $datetime, $timezone);
 
-		if ($date === false) {
-			return false;
+		if (static::class === TimeImmutable::class || static::class === Time::class || $date === false) {
+			return $date;
 		}
 
 		return static::createFromInterface($date);
