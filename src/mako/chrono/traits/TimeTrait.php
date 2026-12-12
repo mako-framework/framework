@@ -12,8 +12,6 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use DateTimeZone;
 use mako\chrono\exceptions\ChronoException;
-use mako\chrono\Time;
-use mako\chrono\TimeImmutable;
 use Override;
 
 use function getdate;
@@ -32,7 +30,7 @@ trait TimeTrait
 	/**
 	 * RFC 7231 date format.
 	 */
-	protected const string RFC_7231_DATE = 'D, d M Y H:i:s \G\M\T';
+	private const string RFC_7231_DATE = 'D, d M Y H:i:s \G\M\T';
 
 	/**
 	 * Constructor.
@@ -107,10 +105,6 @@ trait TimeTrait
 	{
 		$time = parent::createFromTimestamp($timestamp);
 
-		if (static::class !== TimeImmutable::class && static::class !== Time::class) {
-			$time = static::createFromInterface($time);
-		}
-
 		return $timezone == null ? $time : $time->setTimezone($timezone);
 	}
 
@@ -138,17 +132,11 @@ trait TimeTrait
 	#[Override]
 	public static function createFromFormat(string $format, string $datetime, null|DateTimeZone|string $timezone = null): false|static
 	{
-		if ($timezone !== null && ($timezone instanceof DateTimeZone) === false) {
+		if ($timezone !== null && !$timezone instanceof DateTimeZone) {
 			$timezone = new DateTimeZone($timezone);
 		}
 
-		$date = parent::createFromFormat($format, $datetime, $timezone);
-
-		if (static::class === TimeImmutable::class || static::class === Time::class || $date === false) {
-			return $date;
-		}
-
-		return static::createFromInterface($date);
+		return parent::createFromFormat($format, $datetime, $timezone);
 	}
 
 	/**

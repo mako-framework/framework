@@ -19,7 +19,7 @@ use Override;
  * @method $this forward(int $seconds)
  * @method $this rewind(int $seconds)
  */
-class Time extends DateTime implements TimeInterface
+final class Time extends DateTime implements TimeInterface
 {
 	use TimeTrait;
 
@@ -29,7 +29,7 @@ class Time extends DateTime implements TimeInterface
 	#[Override]
 	public function toRfc7231String(): string
 	{
-		return (clone $this)->setTimezone('UTC')->format(static::RFC_7231_DATE);
+		return (clone $this)->setTimezone('UTC')->format(self::RFC_7231_DATE);
 	}
 
 	/**

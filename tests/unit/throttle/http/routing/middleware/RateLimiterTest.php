@@ -55,9 +55,7 @@ class RateLimiterTest extends TestCase
 	 */
 	public function testLimitNotReached(): void
 	{
-		$retryAfter = Mockery::mock(TimeImmutable::class);
-
-		$retryAfter->shouldReceive('getTimestamp')->once()->andReturn(1234567890);
+		$retryAfter = TimeImmutable::createFromTimestamp(1234567890);
 
 		$rateLimiter = Mockery::mock(RateLimiterInterface::class);
 

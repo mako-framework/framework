@@ -19,7 +19,7 @@ use Override;
  * @method static forward(int $seconds)
  * @method static rewind(int $seconds)
  */
-class TimeImmutable extends DateTimeImmutable implements TimeInterface
+final class TimeImmutable extends DateTimeImmutable implements TimeInterface
 {
 	use TimeTrait;
 
@@ -29,7 +29,7 @@ class TimeImmutable extends DateTimeImmutable implements TimeInterface
 	#[Override]
 	public function toRfc7231String(): string
 	{
-		return $this->setTimezone('UTC')->format(static::RFC_7231_DATE);
+		return $this->setTimezone('UTC')->format(self::RFC_7231_DATE);
 	}
 
 	/**
