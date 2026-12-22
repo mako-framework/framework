@@ -22,6 +22,7 @@ use mako\utility\ip\IP;
 use function array_map;
 use function array_reverse;
 use function basename;
+use function dirname;
 use function explode;
 use function file_get_contents;
 use function filter_var;
@@ -32,16 +33,15 @@ use function ltrim;
 use function mb_strlen;
 use function mb_substr;
 use function parse_url;
-use function pathinfo;
 use function rawurldecode;
 use function rtrim;
 use function str_contains;
-use function str_replace;
 use function str_starts_with;
 use function strcasecmp;
-use function stripos;
 use function strlen;
+use function strncasecmp;
 use function strtoupper;
+use function substr;
 use function trim;
 
 /**
@@ -236,6 +236,42 @@ class Request
 	}
 
 	/**
+	 * Returns the base path of the request.
+	 */
+	public function getBasePath(): string
+	{
+		if ($this->basePath === null) {
+			$directory = dirname($this->server->get('SCRIPT_NAME', ''));
+
+			$this->basePath = $directory === '.' ? '' : rtrim($directory, '/');
+		}
+
+		return $this->basePath;
+	}
+
+	/**
+	 * Strips a complete path prefix.
+	 */
+	protected function stripPathPrefix(string $path, string $prefix): string
+	{
+		if ($prefix === '' || $prefix === '/') {
+			return $path;
+		}
+
+		$length = strlen($prefix);
+
+		if (strncasecmp($path, $prefix, $length) !== 0) {
+			return $path;
+		}
+
+		if (strlen($path) === $length) {
+			return '/';
+		}
+
+		return $path[$length] === '/' ? substr($path, $length) : $path;
+	}
+
+	/**
 	 * Determines the request path.
 	 */
 	protected function determinePath(array $languages): string
@@ -249,21 +285,8 @@ class Request
 		}
 		elseif (isset($server['REQUEST_URI'])) {
 			if ($parsed = parse_url($server['REQUEST_URI'], PHP_URL_PATH)) {
-				$path = $parsed;
-
-				// Remove base path from the request path
-
-				$basePath = pathinfo($server['SCRIPT_NAME'], PATHINFO_DIRNAME);
-
-				if ($basePath !== '/' && stripos($path, $basePath) === 0) {
-					$path = mb_substr($path, mb_strlen($basePath));
-				}
-
-				// Remove "/index.php" from the path
-
-				if (stripos($path, "/{$this->scriptName}") === 0) {
-					$path = mb_substr($path, (strlen($this->scriptName) + 1));
-				}
+				$path = $this->stripPathPrefix($parsed, $this->getBasePath());
+				$path = $this->stripPathPrefix($path, "/{$this->scriptName}");
 
 				$path = rawurldecode($path);
 			}
@@ -592,20 +615,6 @@ class Request
 	public function isCGI(): bool
 	{
 		return str_contains(PHP_SAPI, 'cgi');
-	}
-
-	/**
-	 * Returns the base path of the request.
-	 */
-	public function getBasePath(): string
-	{
-		if ($this->basePath === null) {
-			$path = $this->server->get('SCRIPT_NAME', '');
-
-			$this->basePath = rtrim(str_replace(basename($path), '', $path), '/');
-		}
-
-		return $this->basePath;
 	}
 
 	/**
