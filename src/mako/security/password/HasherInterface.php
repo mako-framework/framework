@@ -27,5 +27,5 @@ interface HasherInterface
 	/**
 	 * Returns true if the password needs rehashing and false if not.
 	 */
-	public function needsRehash(string $hash): bool;
+	public function needsRehash(#[SensitiveParameter] string $hash): bool;
 }
