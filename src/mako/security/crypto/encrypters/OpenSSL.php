@@ -7,6 +7,7 @@
 
 namespace mako\security\crypto\encrypters;
 
+use mako\security\crypto\exceptions\CryptoException;
 use Override;
 use SensitiveParameter;
 
@@ -37,6 +38,11 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 		?int $keyDerivationIterations = null
 	) {
 		$this->ivSize = openssl_cipher_iv_length($this->cipher);
+
+		if ($this->ivSize === false) {
+			throw new CryptoException('Failed to retrieve cipher iv length.');
+		}
+
 		$this->keyDerivationIterations = $keyDerivationIterations;
 	}
 
@@ -50,7 +56,13 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 
 		$key = $this->deriveKey($this->key, $iv, 32);
 
-		return base64_encode($iv . openssl_encrypt($string, $this->cipher, $key, iv: $iv));
+		$encrypted = openssl_encrypt($string, $this->cipher, $key, iv: $iv);
+
+		if ($encrypted === false) {
+			throw new CryptoException('Encryption failed.');
+		}
+
+		return base64_encode($iv . $encrypted);
 	}
 
 	/**

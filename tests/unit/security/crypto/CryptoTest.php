@@ -62,7 +62,7 @@ class CryptoTest extends TestCase
 	{
 		$this->expectException(CryptoException::class);
 
-		$this->expectExceptionMessageIs('Ciphertex has been modified or an invalid authentication key has been provided.');
+		$this->expectExceptionMessageIs('Ciphertext has been modified or an invalid authentication key has been provided.');
 
 		$signer = Mockery::mock(Signer::class);
 

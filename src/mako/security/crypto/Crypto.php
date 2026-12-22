@@ -38,15 +38,21 @@ class Crypto
 	/**
 	 * Decrypts string.
 	 */
-	public function decrypt(#[SensitiveParameter] string $string): false|string
+	public function decrypt(#[SensitiveParameter] string $string): string
 	{
 		try {
 			$string = $this->signer->validateOrThrow($string);
 		}
 		catch (SignerException $e) {
-			throw new CryptoException('Ciphertex has been modified or an invalid authentication key has been provided.', previous: $e);
+			throw new CryptoException('Ciphertext has been modified or an invalid authentication key has been provided.', previous: $e);
 		}
 
-		return $this->encrypter->decrypt($string);
+		$decrypted = $this->encrypter->decrypt($string);
+
+		if ($decrypted === false) {
+			throw new CryptoException('Decryption failed.');
+		}
+
+		return $decrypted;
 	}
 }
