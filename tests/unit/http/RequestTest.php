@@ -383,6 +383,33 @@ class RequestTest extends TestCase
 	/**
 	 *
 	 */
+	#[TestWith(['127.0.0.1', []], 'No trusted proxies')]
+	#[TestWith(['10.17.12.209', ['127.0.0.1']], 'Untrusted proxy')]
+	#[TestWith(['10.17.12.209', ['10.17.13.0/24']], 'Outside trusted subnet')]
+	#[TestWith(['invalid ip', ['127.0.0.1']], 'Invalid remote address')]
+	#[TestWith([null, ['127.0.0.1']], 'Missing remote address')]
+	public function testIsSecureIgnoresUntrustedForwardedProto(?string $remoteAddress, array $trustedProxies): void
+	{
+		$server = $this->getServerData();
+
+		$server['HTTPS'] = 'off';
+		$server['HTTP_X_FORWARDED_PROTO'] = 'https';
+
+		if ($remoteAddress === null) {
+			unset($server['REMOTE_ADDR']);
+		}
+		else {
+			$server['REMOTE_ADDR'] = $remoteAddress;
+		}
+
+		$request = new Request(['server' => $server], trustedProxies: $trustedProxies);
+
+		$this->assertFalse($request->isSecure());
+	}
+
+	/**
+	 *
+	 */
 	public function testBasePath(): void
 	{
 		$server = $this->getServerData();
