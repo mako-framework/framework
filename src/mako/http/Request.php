@@ -45,7 +45,7 @@ use function substr;
 use function trim;
 
 /**
- * Executes requets.
+ * Represents an HTTP request.
  */
 class Request
 {
@@ -174,7 +174,7 @@ class Request
 	protected ?Route $route = null;
 
 	/**
-	 * Request attribuntes.
+	 * Request attributes.
 	 */
 	protected array $attributes = [];
 
@@ -447,7 +447,7 @@ class Request
 	}
 
 	/**
-	 * Returns the files.
+	 * Returns the server info.
 	 */
 	public function getServer(): Server
 	{
@@ -455,7 +455,7 @@ class Request
 	}
 
 	/**
-	 * Returns the files.
+	 * Returns the headers.
 	 */
 	public function getHeaders(): Headers
 	{
@@ -522,7 +522,7 @@ class Request
 	public function getIp(): ?string
 	{
 		if ($this->ip === null) {
-				if (($ip = $this->getRemoteAddress()) === null) {
+			if (($ip = $this->getRemoteAddress()) === null) {
 				return null;
 			}
 

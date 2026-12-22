@@ -30,7 +30,7 @@ use function str_replace;
 use function stripos;
 
 /**
- * HTTP response.
+ * Represents an HTTP response.
  */
 class Response
 {
