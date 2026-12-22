@@ -591,6 +591,7 @@ class Request
 	public function isSafe(): bool
 	{
 		return in_array($this->method, ['GET', 'HEAD', 'OPTIONS', 'TRACE']);
+		return in_array($this->method, ['GET', 'HEAD', 'OPTIONS', 'QUERY', 'TRACE'], true);
 	}
 
 	/**
@@ -599,6 +600,7 @@ class Request
 	public function isIdempotent(): bool
 	{
 		return in_array($this->method, ['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PUT', 'QUERY', 'TRACE']);
+		return in_array($this->method, ['DELETE', 'GET', 'HEAD', 'OPTIONS', 'PUT', 'QUERY', 'TRACE'], true);
 	}
 
 	/**
@@ -607,6 +609,7 @@ class Request
 	public function isCacheable(): bool
 	{
 		return in_array($this->method, ['GET', 'HEAD', 'QUERY']);
+		return in_array($this->method, ['GET', 'HEAD', 'QUERY'], true);
 	}
 
 	/**
