@@ -50,6 +50,16 @@ use function trim;
 class Request
 {
 	/**
+	 * HTTP methods allowed as overrides for POST requests.
+	 */
+	protected const array ALLOWED_METHOD_OVERRIDES = [
+		'DELETE',
+		'PATCH',
+		'PUT',
+		'QUERY',
+	];
+
+	/**
 	 * Script name.
 	 */
 	protected string $scriptName;
@@ -308,7 +318,13 @@ class Request
 		$this->realMethod = $method = strtoupper($this->server->get('REQUEST_METHOD', 'GET'));
 
 		if ($method === 'POST') {
-			return strtoupper($this->post->get('REQUEST_METHOD_OVERRIDE', $this->server->get('HTTP_X_HTTP_METHOD_OVERRIDE', 'POST')));
+			$override = $this->post->get('REQUEST_METHOD_OVERRIDE', $this->server->get('HTTP_X_HTTP_METHOD_OVERRIDE'));
+
+			$override = is_string($override) ? strtoupper($override) : null;
+
+			if (in_array($override, static::ALLOWED_METHOD_OVERRIDES, true)) {
+				return $override;
+			}
 		}
 
 		return $method;
