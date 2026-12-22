@@ -50,16 +50,6 @@ use function trim;
 class Request
 {
 	/**
-	 * HTTP methods allowed as overrides for POST requests.
-	 */
-	protected const array ALLOWED_METHOD_OVERRIDES = [
-		'DELETE',
-		'PATCH',
-		'PUT',
-		'QUERY',
-	];
-
-	/**
 	 * Script name.
 	 */
 	protected string $scriptName;
@@ -117,10 +107,10 @@ class Request
 	 */
 	public Body|Parameters $data {
 		get {
-			if ($this->realMethod === 'GET') {
+			if ($this->method === 'GET') {
 				return $this->query;
 			}
-			elseif ($this->realMethod === 'POST' && $this->hasFormData()) {
+			elseif ($this->method === 'POST' && $this->hasFormData()) {
 				return $this->post;
 			}
 
@@ -167,11 +157,6 @@ class Request
 	 * Which request method was used?
 	 */
 	protected string $method;
-
-	/**
-	 * The actual request method that was used.
-	 */
-	protected string $realMethod;
 
 	/**
 	 * Was this request made using HTTPS?
@@ -222,12 +207,7 @@ class Request
 
 		$this->path = isset($request['path']) ? $this->stripLocaleSegment($languages, $request['path']) : $this->determinePath($languages);
 
-		if (isset($request['method'])) {
-			$this->realMethod = $this->method = strtoupper($request['method']);
-		}
-		else {
-			$this->method = $this->determineMethod();
-		}
+		$this->method = strtoupper($request['method'] ?? $this->determineMethod());
 	}
 
 	/**
@@ -315,19 +295,7 @@ class Request
 	 */
 	protected function determineMethod(): string
 	{
-		$this->realMethod = $method = strtoupper($this->server->get('REQUEST_METHOD', 'GET'));
-
-		if ($method === 'POST') {
-			$override = $this->post->get('REQUEST_METHOD_OVERRIDE', $this->server->get('HTTP_X_HTTP_METHOD_OVERRIDE'));
-
-			$override = is_string($override) ? strtoupper($override) : null;
-
-			if (in_array($override, static::ALLOWED_METHOD_OVERRIDES, true)) {
-				return $override;
-			}
-		}
-
-		return $method;
+		return $this->server->get('REQUEST_METHOD', 'GET');
 	}
 
 	/**
@@ -714,22 +682,6 @@ class Request
 	public function getMethod(): string
 	{
 		return $this->method;
-	}
-
-	/**
-	 * Returns the real request method that was used.
-	 */
-	public function getRealMethod(): string
-	{
-		return $this->realMethod;
-	}
-
-	/**
-	 * Returns true if the request method has been faked and false if not.
-	 */
-	public function isFaked(): bool
-	{
-		return $this->realMethod !== $this->method;
 	}
 
 	/**
