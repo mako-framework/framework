@@ -195,7 +195,9 @@ class Request
 
 		// Get the script name
 
-		$this->scriptName = $scriptName ?? basename($this->server->get('SCRIPT_FILENAME') ?? $this->server->get('SCRIPT_NAME', ''));
+		$this->scriptName = $scriptName
+			?? basename($this->server->get('SCRIPT_FILENAME')
+			?? $this->server->get('SCRIPT_NAME', ''));
 
 		if ($this->scriptName === 'reactor') {
 			$this->scriptName = 'index.php';
@@ -205,7 +207,9 @@ class Request
 
 		$languages = $request['languages'] ?? [];
 
-		$this->path = isset($request['path']) ? $this->stripLocaleSegment($languages, $request['path']) : $this->determinePath($languages);
+		$this->path = isset($request['path'])
+			? $this->stripLocaleSegment($languages, $request['path'])
+			: $this->determinePath($languages);
 
 		$this->method = strtoupper($request['method'] ?? $this->determineMethod());
 	}
