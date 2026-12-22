@@ -212,7 +212,12 @@ class Request
 
 		$this->path = isset($request['path']) ? $this->stripLocaleSegment($languages, $request['path']) : $this->determinePath($languages);
 
-		$this->method = $request['method'] ?? $this->determineMethod();
+		if (isset($request['method'])) {
+			$this->realMethod = $this->method = strtoupper($request['method']);
+		}
+		else {
+			$this->method = $this->determineMethod();
+		}
 	}
 
 	/**

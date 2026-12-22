@@ -620,7 +620,9 @@ class RequestTest extends TestCase
 
 		$request = new Request(['server' => $server, 'method' => 'PATCH']);
 
-		$this->assertEquals('PATCH', $request->getMethod());
+		$this->assertSame('PATCH', $request->getMethod());
+		$this->assertSame('PATCH', $request->getRealMethod());
+		$this->assertFalse($request->isFaked());
 
 		//
 
