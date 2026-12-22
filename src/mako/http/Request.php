@@ -50,11 +50,6 @@ use function trim;
 class Request
 {
 	/**
-	 * Remote address fallback.
-	 */
-	public const string REMOTE_ADDRESS_FALLBACK = '127.0.0.1';
-
-	/**
 	 * Script name.
 	 */
 	protected string $scriptName;
@@ -475,6 +470,16 @@ class Request
 	}
 
 	/**
+	 * Returns the remote address or null if unavailable or invalid.
+	 */
+	protected function getRemoteAddress(): ?string
+	{
+		$ip = $this->server->get('REMOTE_ADDR');
+
+		return is_string($ip) && filter_var($ip, FILTER_VALIDATE_IP) !== false ? $ip : null;
+	}
+
+	/**
 	 * Is this IP a trusted proxy?
 	 */
 	protected function isTrustedProxy(string $ip): bool
@@ -491,13 +496,11 @@ class Request
 	/**
 	 * Returns the ip of the client that made the request.
 	 */
-	public function getIp(): string
+	public function getIp(): ?string
 	{
 		if ($this->ip === null) {
-			$ip = $this->server->get('REMOTE_ADDR');
-
-			if (!is_string($ip) || filter_var($ip, FILTER_VALIDATE_IP) === false) {
-				return $this->ip = static::REMOTE_ADDRESS_FALLBACK;
+				if (($ip = $this->getRemoteAddress()) === null) {
+				return null;
 			}
 
 			if ($this->isTrustedProxy($ip)) {
@@ -532,21 +535,14 @@ class Request
 	}
 
 	/**
-	 * Returns true if the request was made using Ajax and false if not.
-	 */
-	public function isAjax(): bool
-	{
-		return $this->server->get('HTTP_X_REQUESTED_WITH') === 'XMLHttpRequest';
-	}
-
-	/**
 	 * Returns true if the request was made using HTTPS and false if not.
 	 */
 	public function isSecure(): bool
 	{
 		if ($this->isSecure === null) {
 			if (
-				$this->isTrustedProxy($this->server->get('REMOTE_ADDR', static::REMOTE_ADDRESS_FALLBACK))
+				($ip = $this->getRemoteAddress()) !== null
+				&& $this->isTrustedProxy($ip)
 				&& $this->server->get('HTTP_X_FORWARDED_PROTO') === 'https'
 			) {
 				return $this->isSecure = true;
@@ -556,6 +552,14 @@ class Request
 		}
 
 		return $this->isSecure;
+	}
+
+	/**
+	 * Returns true if the request was made using Ajax and false if not.
+	 */
+	public function isAjax(): bool
+	{
+		return $this->server->get('HTTP_X_REQUESTED_WITH') === 'XMLHttpRequest';
 	}
 
 	/**

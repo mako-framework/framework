@@ -35,6 +35,6 @@ class HttpUser implements ContextInterface
 			return (string) $this->gatekeeper->getUser()->getId();
 		}
 
-		return $this->request->getIp();
+		return $this->request->getIp() ?? 'unknown';
 	}
 }

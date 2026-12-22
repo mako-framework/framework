@@ -102,6 +102,7 @@ The major version bump is due to upping the required PHP version from `8.5` to `
 
 #### Changes
 
+* The `Request::getIp()` method will now return `null` instead of `127.0.0.1` when unable to determine the address of the client.
 * Renamed `Status::PayloadTooLarge` to `Status::ContentTooLarge`.
 * Renamed `Status::UnprocessableEntity` to `Status::UnprocessableContent`.
 * The input validation middleware will now default to status `422` (unprocessable content) instead of `400` (bad request) for invalid requests.

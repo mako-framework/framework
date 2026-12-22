@@ -87,7 +87,7 @@ class Session extends Adapter
 	public function createUser(string $email, string $username, #[SensitiveParameter] string $password, bool $activate = false, array $properties = []): User
 	{
 		$properties = $properties + [
-			'ip' => $this->request->getIp(),
+			'ip' => $this->request->getIp() ?? 'unknown',
 		];
 
 		return parent::createUser($email, $username, $password, $activate, $properties);

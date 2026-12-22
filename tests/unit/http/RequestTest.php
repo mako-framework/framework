@@ -168,7 +168,7 @@ class RequestTest extends TestCase
 
 		$request = new Request(['server' => $server]);
 
-		$this->assertEquals(Request::REMOTE_ADDRESS_FALLBACK, $request->getIp());
+		$this->assertEquals(null, $request->getIp());
 
 		// Should ignore the X-Forwarded-For header if no list of trusted proxies is specified
 
@@ -273,7 +273,7 @@ class RequestTest extends TestCase
 
 		$request = new Request(['server' => $server]);
 
-		$this->assertSame(Request::REMOTE_ADDRESS_FALLBACK, $request->getIp());
+		$this->assertSame(null, $request->getIp());
 	}
 
 	/**
