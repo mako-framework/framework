@@ -200,7 +200,7 @@ class Request
 
 		// Get the script name
 
-		$this->scriptName = $scriptName ?? basename($this->server->get('SCRIPT_FILENAME', ''));
+		$this->scriptName = $scriptName ?? basename($this->server->get('SCRIPT_FILENAME') ?? $this->server->get('SCRIPT_NAME', ''));
 
 		if ($this->scriptName === 'reactor') {
 			$this->scriptName = 'index.php';
@@ -660,7 +660,15 @@ class Request
 	 */
 	public function isClean(): bool
 	{
-		return str_starts_with($this->server->get('REQUEST_URI', ''), $this->server->get('SCRIPT_NAME', '')) === false;
+		$path = parse_url($this->server->get('REQUEST_URI', ''), PHP_URL_PATH);
+
+		if (!is_string($path)) {
+			return false;
+		}
+
+		$path = $this->stripPathPrefix($path, $this->getBasePath());
+
+		return $this->stripPathPrefix($path, "/{$this->scriptName}") === $path;
 	}
 
 	/**
