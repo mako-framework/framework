@@ -7,6 +7,7 @@
 
 namespace mako\http;
 
+use mako\http\exceptions\BadRequestException;
 use mako\http\request\Body;
 use mako\http\request\Cookies;
 use mako\http\request\Files;
@@ -37,6 +38,7 @@ use function rtrim;
 use function str_contains;
 use function str_replace;
 use function str_starts_with;
+use function strcasecmp;
 use function stripos;
 use function strlen;
 use function strtoupper;
@@ -188,7 +190,8 @@ class Request
 		array $request = [],
 		?Signer $signer = null,
 		?string $scriptName = null,
-		protected array $trustedProxies = []
+		protected array $trustedProxies = [],
+		protected array $trustedHosts = []
 	) {
 		// Collect request data
 
@@ -286,6 +289,28 @@ class Request
 		}
 
 		return $method;
+	}
+
+	/**
+	 * Validates the request host.
+	 */
+	public function validateHost(): void
+	{
+		if ($this->trustedHosts === []) {
+			return;
+		}
+
+		$host = $this->server->get('HTTP_HOST');
+
+		if (is_string($host) && $host !== '') {
+			foreach ($this->trustedHosts as $trustedHost) {
+				if (strcasecmp($host, $trustedHost) === 0) {
+					return;
+				}
+			}
+		}
+
+		throw new BadRequestException('Invalid host.');
 	}
 
 	/**

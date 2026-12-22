@@ -70,6 +70,8 @@ class Application extends BaseApplication
 
 		$request = $this->container->get(Request::class);
 
+		$request->validateHost();
+
 		// Override the application language?
 
 		if (($language = $request->getLanguage()) !== null) {

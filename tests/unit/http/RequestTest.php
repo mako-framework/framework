@@ -7,6 +7,7 @@
 
 namespace mako\tests\unit\http;
 
+use mako\http\exceptions\BadRequestException;
 use mako\http\Request;
 use mako\http\request\UploadedFile;
 use mako\http\routing\Route;
@@ -14,6 +15,7 @@ use mako\security\signer\Signer;
 use mako\tests\TestCase;
 use Mockery;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 
 #[Group('unit')]
@@ -1291,5 +1293,86 @@ class RequestTest extends TestCase
 
 			$this->assertSame($isCacheable, $request->isCacheable());
 		}
+	}
+
+	/**
+	 *
+	 */
+	public function testValidateHostWithoutTrustedHosts(): void
+	{
+		$this->expectNotToPerformAssertions();
+
+		$server = $this->getServerData();
+
+		unset($server['HTTP_HOST']);
+
+		$request = new Request(['server' => $server]);
+
+		$request->validateHost();
+	}
+
+	/**
+	 *
+	 */
+	#[TestWith(['example.local', ['example.local']])]
+	#[TestWith(['EXAMPLE.local', ['example.local']])]
+	#[TestWith(['example.local', ['EXAMPLE.LOCAL']])]
+	#[TestWith(['example.local', ['other.local', 'example.local']])]
+	#[TestWith(['example.local:8080', ['example.local:8080']])]
+	#[TestWith(['127.0.0.1', ['127.0.0.1']])]
+	#[TestWith(['[::1]', ['[::1]']])]
+	#[TestWith(['[::1]:8080', ['[::1]:8080']])]
+	public function testValidateHostWithTrustedHost(string $host, array $trustedHosts): void
+	{
+		$this->expectNotToPerformAssertions();
+
+		$server = $this->getServerData();
+
+		$server['HTTP_HOST'] = $host;
+
+		$request = new Request(['server' => $server], trustedHosts: $trustedHosts);
+
+		$request->validateHost();
+	}
+
+	/**
+	 *
+	 */
+	#[TestWith(['other.local'])]
+	#[TestWith(['sub.example.local'])]
+	#[TestWith(['example.local:8080'])]
+	#[TestWith(['example.local.'])]
+	#[TestWith([''])]
+	#[TestWith([null])]
+	#[TestWith([['example.local']])]
+	public function testValidateHostWithUntrustedHost(mixed $host): void
+	{
+		$server = $this->getServerData();
+
+		$server['HTTP_HOST'] = $host;
+
+		$request = new Request(['server' => $server], trustedHosts: ['example.local']);
+
+		$this->expectException(BadRequestException::class);
+		$this->expectExceptionMessageIs('Invalid host.');
+
+		$request->validateHost();
+	}
+
+	/**
+	 *
+	 */
+	public function testValidateHostWithoutHostHeader(): void
+	{
+		$server = $this->getServerData();
+
+		unset($server['HTTP_HOST']);
+
+		$request = new Request(['server' => $server], trustedHosts: ['example.local']);
+
+		$this->expectException(BadRequestException::class);
+		$this->expectExceptionMessageIs('Invalid host.');
+
+		$request->validateHost();
 	}
 }
