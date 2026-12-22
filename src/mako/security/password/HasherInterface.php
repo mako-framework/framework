@@ -22,7 +22,7 @@ interface HasherInterface
 	/**
 	 * Verifies that the password matches the hash.
 	 */
-	public function verify(#[SensitiveParameter] string $password, string $hash): bool;
+	public function verify(#[SensitiveParameter] string $password, #[SensitiveParameter] string $hash): bool;
 
 	/**
 	 * Returns true if the password needs rehashing and false if not.
