@@ -634,11 +634,11 @@ class RequestTest extends TestCase
 
 		//
 
-		$server['HTTP_X_HTTP_METHOD_OVERRIDE'] = 'OPTIONS';
+		$server['HTTP_X_HTTP_METHOD_OVERRIDE'] = 'QUERY';
 
 		$request = new Request(['server' => $server]);
 
-		$this->assertEquals('OPTIONS', $request->getMethod());
+		$this->assertEquals('QUERY', $request->getMethod());
 	}
 
 	/**
@@ -662,7 +662,7 @@ class RequestTest extends TestCase
 
 		//
 
-		$server['HTTP_X_HTTP_METHOD_OVERRIDE'] = 'OPTIONS';
+		$server['HTTP_X_HTTP_METHOD_OVERRIDE'] = 'QUERY';
 
 		$request = new Request(['server' => $server]);
 
@@ -690,7 +690,7 @@ class RequestTest extends TestCase
 
 		//
 
-		$server['HTTP_X_HTTP_METHOD_OVERRIDE'] = 'OPTIONS';
+		$server['HTTP_X_HTTP_METHOD_OVERRIDE'] = 'QUERY';
 
 		$request = new Request(['server' => $server]);
 
