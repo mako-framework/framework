@@ -20,7 +20,6 @@ use function preg_match;
 use function str_contains;
 use function str_replace;
 use function strcasecmp;
-use function stripos;
 use function strlen;
 use function strtoupper;
 use function substr;
@@ -46,6 +45,11 @@ class Headers implements Countable, IteratorAggregate
 	 * The maximum allowed number of entries in an accept header.
 	 */
 	protected const int ACCEPT_HEADER_MAX_ENTRIES = 100;
+
+	/**
+	 * Pattern for extracting a bearer token from the Authorization header.
+	 */
+	protected const string BEARER_TOKEN_PATTERN = '#\A[ \t]*Bearer +([a-z0-9._~+/-]+=*)[ \t]*\z#i';
 
 	/**
 	 * Acceptable content types.
@@ -346,10 +350,10 @@ class Headers implements Countable, IteratorAggregate
 			return null;
 		}
 
-		if (($pos = stripos($value, 'Bearer ')) === false) {
+		if (preg_match(static::BEARER_TOKEN_PATTERN, $value, $matches) !== 1) {
 			return null;
 		}
 
-		return substr($value, $pos + 7);
+		return $matches[1];
 	}
 }

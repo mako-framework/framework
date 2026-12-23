@@ -11,6 +11,7 @@ use mako\http\request\Headers;
 use mako\tests\TestCase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 
 #[Group('unit')]
 class HeadersTest extends TestCase
@@ -368,20 +369,60 @@ class HeadersTest extends TestCase
 	/**
 	 *
 	 */
-	public function testGetBearerToken(): void
+	#[TestWith(['Bearer foobar', 'foobar'])]
+	#[TestWith(['bearer foobar', 'foobar'])]
+	#[TestWith(['BEARER foobar', 'foobar'])]
+	#[TestWith(['BeArEr FooBar', 'FooBar'])]
+	#[TestWith(['Bearer   foobar', 'foobar'])]
+	#[TestWith(['  Bearer foobar  ', 'foobar'])]
+	#[TestWith(["\tBearer foobar\t", 'foobar'])]
+	#[TestWith(['Bearer abc.def.ghi', 'abc.def.ghi'])]
+	#[TestWith(['Bearer abc+/==', 'abc+/=='])]
+	#[TestWith(['Bearer aZ09-._~+/', 'aZ09-._~+/'])]
+	#[TestWith(['Bearer 0', '0'])]
+	public function testGetBearerToken(string $authorization, string $expected): void
 	{
-		$headers = new Headers(['AUTHORIZATION' => 'Bearer foobar']);
+		$headers = new Headers(['AUTHORIZATION' => $authorization]);
 
-		$this->assertSame('foobar', $headers->getBearerToken());
+		$this->assertSame($expected, $headers->getBearerToken());
+	}
 
-		//
-
-		$headers = new Headers(['AUTHORIZATION' => 'Bearerfoobar']);
+	/**
+	 *
+	 */
+	#[TestWith([''])]
+	#[TestWith(['Bearer'])]
+	#[TestWith(['Bearer '])]
+	#[TestWith(['Bearer    '])]
+	#[TestWith(['Bearerfoobar'])]
+	#[TestWith(['Basic foobar'])]
+	#[TestWith(['SomethingBearer foobar'])]
+	#[TestWith(['Basic Bearer foobar'])]
+	#[TestWith(['Bearer Bearer foobar'])]
+	#[TestWith(['Bearer foo bar'])]
+	#[TestWith(['Bearer foo,bar'])]
+	#[TestWith(['Bearer foo:bar'])]
+	#[TestWith(['Bearer foo@bar'])]
+	#[TestWith(['Bearer foo=bar'])]
+	#[TestWith(['Bearer ==='])]
+	#[TestWith(['Bearer "foobar"'])]
+	#[TestWith(["Bearer\tfoobar"])]
+	#[TestWith(["Bearer foo\tbar"])]
+	#[TestWith(["Bearer foobar\n"])]
+	#[TestWith(["Bearer foobar\r\n"])]
+	#[TestWith(["Bearer foo\x00bar"])]
+	public function testGetBearerTokenWithInvalidAuthorization(string $authorization): void
+	{
+		$headers = new Headers(['AUTHORIZATION' => $authorization]);
 
 		$this->assertNull($headers->getBearerToken());
+	}
 
-		//
-
+	/**
+	 *
+	 */
+	public function testGetBearerTokenWithoutAuthorization(): void
+	{
 		$headers = new Headers;
 
 		$this->assertNull($headers->getBearerToken());

@@ -18,6 +18,8 @@ class Server extends Parameters
 {
 	/**
 	 * Returns all the request headers.
+	 *
+	 * @return array<string, string>
 	 */
 	public function getHeaders(): array
 	{
