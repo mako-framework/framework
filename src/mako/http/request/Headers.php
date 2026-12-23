@@ -102,11 +102,29 @@ class Headers implements Countable, IteratorAggregate
 	}
 
 	/**
+	 * Invalidates cache for parsed headers.
+	 */
+	protected function invalidateCache(string $name): void
+	{
+		match ($name) {
+			'ACCEPT'          => $this->acceptableContentTypes = null,
+			'ACCEPT_LANGUAGE' => $this->acceptableLanguages = null,
+			'ACCEPT_CHARSET'  => $this->acceptableCharsets = null,
+			'ACCEPT_ENCODING' => $this->acceptableEncodings = null,
+			default           => null,
+		};
+	}
+
+	/**
 	 * Adds a header.
 	 */
 	public function add(string $name, string $value): void
 	{
-		$this->headers[$this->normalizeName($name)] = $value;
+		$name = $this->normalizeName($name);
+
+		$this->headers[$name] = $value;
+
+		$this->invalidateCache($name);
 	}
 
 	/**
@@ -130,7 +148,11 @@ class Headers implements Countable, IteratorAggregate
 	 */
 	public function remove(string $name): void
 	{
-		unset($this->headers[$this->normalizeName($name)]);
+		$name = $this->normalizeName($name);
+
+		unset($this->headers[$name]);
+
+		$this->invalidateCache($name);
 	}
 
 	/**
@@ -143,8 +165,6 @@ class Headers implements Countable, IteratorAggregate
 
 	/**
 	 * Splits a string on a delimiter while ignoring delimiters inside quoted strings.
-	 *
-	 * Returns null if the input contains control characters or has an unterminated quote or escape sequence.
 	 */
 	protected function splitOutsideQuotes(string $input, string $delimiter): ?array
 	{
@@ -274,7 +294,7 @@ class Headers implements Countable, IteratorAggregate
 	 */
 	public function getAcceptableContentTypes(?string $default = null): array
 	{
-		if (!isset($this->acceptableContentTypes)) {
+		if ($this->acceptableContentTypes === null) {
 			$this->acceptableContentTypes = $this->parseAcceptHeader($this->get('accept'));
 		}
 
