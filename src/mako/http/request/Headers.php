@@ -49,7 +49,7 @@ class Headers implements Countable, IteratorAggregate
 	/**
 	 * Pattern for extracting a bearer token from the Authorization header.
 	 */
-	protected const string BEARER_TOKEN_PATTERN = '#\A[ \t]*Bearer +([a-z0-9._~+/-]+=*)[ \t]*\z#i';
+	protected const string BEARER_TOKEN_PATTERN = '#\A[ \t]*+Bearer ++([a-z0-9._~+/-]++=*+)[ \t]*+\z#i';
 
 	/**
 	 * Acceptable content types.
