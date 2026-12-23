@@ -43,7 +43,7 @@ class Headers implements Countable, IteratorAggregate
 	protected const string ACCEPT_HEADER_DISALLOWED_CONTROL_CHARS_PATTERN = '/[\x00-\x08\x0A-\x1F\x7F]/';
 
 	/**
-	 * The maximum allowed number of entries in a accept header.
+	 * The maximum allowed number of entries in an accept header.
 	 */
 	protected const int ACCEPT_HEADER_MAX_ENTRIES = 100;
 
@@ -76,7 +76,7 @@ class Headers implements Countable, IteratorAggregate
 	}
 
 	/**
-	 * Returns the numner of headers.
+	 * Returns the number of headers.
 	 */
 	#[Override]
 	public function count(): int
@@ -85,7 +85,7 @@ class Headers implements Countable, IteratorAggregate
 	}
 
 	/**
-	 * Retruns an array iterator object.
+	 * Returns an array iterator object.
 	 */
 	#[Override]
 	public function getIterator(): Traversable
@@ -282,7 +282,7 @@ class Headers implements Countable, IteratorAggregate
 	}
 
 	/**
-	 * Returns an array of acceptable content types in descending order of preference.
+	 * Returns an array of acceptable languages in descending order of preference.
 	 */
 	public function getAcceptableLanguages(?string $default = null): array
 	{
@@ -294,7 +294,7 @@ class Headers implements Countable, IteratorAggregate
 	}
 
 	/**
-	 * Returns an array of acceptable content types in descending order of preference.
+	 * Returns an array of acceptable character sets in descending order of preference.
 	 */
 	public function getAcceptableCharsets(?string $default = null): array
 	{
@@ -306,7 +306,7 @@ class Headers implements Countable, IteratorAggregate
 	}
 
 	/**
-	 * Returns an array of acceptable content types in descending order of preference.
+	 * Returns an array of acceptable encodings in descending order of preference.
 	 */
 	public function getAcceptableEncodings(?string $default = null): array
 	{
