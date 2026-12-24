@@ -14,6 +14,8 @@ use mako\tests\TestCase;
 use mako\throttle\context\HttpUser;
 use Mockery;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
+use UnexpectedValueException;
 
 #[Group('unit')]
 class HttpUserTest extends TestCase
@@ -21,15 +23,42 @@ class HttpUserTest extends TestCase
 	/**
 	 *
 	 */
-	public function testWithNoGatekeeper(): void
+	#[TestWith(['127.0.0.1', 'ip:127.0.0.1'], 'IPv4')]
+	#[TestWith(['2001:db8:abcd:1234::1', 'ip:2001:db8:abcd:1234::/64'], 'IPv6')]
+	#[TestWith(['2001:db8:abcd:1234:ffff:ffff:ffff:ffff', 'ip:2001:db8:abcd:1234::/64'], 'Same IPv6 network')]
+	#[TestWith(['2001:db8:abcd:1235::1', 'ip:2001:db8:abcd:1235::/64'], 'Different IPv6 network')]
+	#[TestWith(['2001:0DB8:ABCD:1234:0000:0000:0000:0001', 'ip:2001:db8:abcd:1234::/64'], 'Expanded IPv6')]
+	#[TestWith(['::1', 'ip:::/64'], 'IPv6 loopback')]
+	#[TestWith(['::ffff:127.0.0.1', 'ip:127.0.0.1'], 'IPv4-mapped IPv6')]
+	#[TestWith(['::ffff:7f00:1', 'ip:127.0.0.1'], 'Hexadecimal IPv4-mapped IPv6')]
+	#[TestWith(['64:ff9b::192.0.2.1', 'ip:64:ff9b::/64'], 'NAT64 address')]
+	#[TestWith([null, 'ip:unknown'], 'Missing IP')]
+	public function testWithNoGatekeeper(?string $ip, string $expected): void
 	{
 		$request = Mockery::mock(Request::class);
 
-		$request->shouldReceive('getIp')->once()->andReturn('127.0.0.1');
+		$request->shouldReceive('getIp')->once()->andReturn($ip);
 
 		$httpUser = new HttpUser($request);
 
-		$this->assertSame('127.0.0.1', $httpUser->getIdentifier());
+		$this->assertSame($expected, $httpUser->getIdentifier());
+	}
+
+	/**
+	 *
+	 */
+	public function testWithInvalidIPv6Address(): void
+	{
+		$request = Mockery::mock(Request::class);
+
+		$request->shouldReceive('getIp')->once()->andReturn('2001:db8::xyz');
+
+		$httpUser = new HttpUser($request);
+
+		$this->expectException(UnexpectedValueException::class);
+		$this->expectExceptionMessageIs('Invalid IPv6 address.');
+
+		$httpUser->getIdentifier();
 	}
 
 	/**
@@ -47,7 +76,7 @@ class HttpUserTest extends TestCase
 
 		$httpUser = new HttpUser($request, $gatekeeper);
 
-		$this->assertSame('127.0.0.1', $httpUser->getIdentifier());
+		$this->assertSame('ip:127.0.0.1', $httpUser->getIdentifier());
 	}
 
 	/**
@@ -69,6 +98,6 @@ class HttpUserTest extends TestCase
 
 		$httpUser = new HttpUser($request, $gatekeeper);
 
-		$this->assertSame('42', $httpUser->getIdentifier());
+		$this->assertSame('user:42', $httpUser->getIdentifier());
 	}
 }
