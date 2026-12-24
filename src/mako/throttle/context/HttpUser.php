@@ -25,6 +25,11 @@ use function substr;
 class HttpUser implements ContextInterface
 {
 	/**
+	 * Cached IP-based identifier.
+	 */
+	protected ?string $ipIdentifier = null;
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct(
@@ -36,10 +41,16 @@ class HttpUser implements ContextInterface
 	/**
 	 * Returns the IP-based identifier.
 	 */
-	protected function getIpIdentifier(string $ip): string
+	protected function getIpIdentifier(): string
 	{
+		$ip = $this->request->getIp();
+
+		if ($ip === null) {
+			return 'ip:unknown';
+		}
+
 		if (!str_contains($ip, ':')) {
-			return $ip;
+			return 'ip:' . $ip;
 		}
 
 		$packed = inet_pton($ip);
@@ -51,12 +62,12 @@ class HttpUser implements ContextInterface
 		// Treat IPv4-mapped IPv6 addresses as IPv4.
 
 		if (str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
-			return inet_ntop(substr($packed, 12));
+			return 'ip:' . inet_ntop(substr($packed, 12));
 		}
 
-		// Group IPv6 addresses by their /64 network.
+		// Group IPv6 addresses by /64 so rotating privacy addresses share a rate limit.
 
-		return inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64';
+		return 'ip:' . inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64';
 	}
 
 	/**
@@ -69,8 +80,6 @@ class HttpUser implements ContextInterface
 			return 'user:' . (string) $this->gatekeeper->getUser()->getId();
 		}
 
-		$ip = $this->request->getIp();
-
-		return 'ip:' . ($ip === null ? 'unknown' : $this->getIpIdentifier($ip));
+		return $this->ipIdentifier ??= $this->getIpIdentifier();
 	}
 }
