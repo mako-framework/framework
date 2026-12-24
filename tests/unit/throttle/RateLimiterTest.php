@@ -23,11 +23,19 @@ class RateLimiterTest extends TestCase
 	/**
 	 *
 	 */
+	protected function expectedKey(): string
+	{
+		return hash('xxh128', 'foo:bar');
+	}
+
+	/**
+	 *
+	 */
 	public function testIsLimitReachedTrue(): void
 	{
 		$store = Mockery::mock(StoreInterface::class);
 
-		$store->shouldReceive('getHits')->once()->with('foo:bar')->andReturn(5);
+		$store->shouldReceive('getHits')->once()->with($this->expectedKey())->andReturn(5);
 
 		$context = Mockery::mock(ContextInterface::class);
 
@@ -45,7 +53,7 @@ class RateLimiterTest extends TestCase
 	{
 		$store = Mockery::mock(StoreInterface::class);
 
-		$store->shouldReceive('getHits')->once()->with('foo:bar')->andReturn(4);
+		$store->shouldReceive('getHits')->once()->with($this->expectedKey())->andReturn(4);
 
 		$context = Mockery::mock(ContextInterface::class);
 
@@ -63,7 +71,7 @@ class RateLimiterTest extends TestCase
 	{
 		$store = Mockery::mock(StoreInterface::class);
 
-		$store->shouldReceive('getHits')->once()->with('foo:bar')->andReturn(4);
+		$store->shouldReceive('getHits')->once()->with($this->expectedKey())->andReturn(4);
 
 		$context = Mockery::mock(ContextInterface::class);
 
@@ -81,7 +89,7 @@ class RateLimiterTest extends TestCase
 	{
 		$store = Mockery::mock(StoreInterface::class);
 
-		$store->shouldReceive('getExpiration')->once()->with('foo:bar')->andReturn(new TimeImmutable);
+		$store->shouldReceive('getExpiration')->once()->with($this->expectedKey())->andReturn(new TimeImmutable);
 
 		$context = Mockery::mock(ContextInterface::class);
 
@@ -99,7 +107,7 @@ class RateLimiterTest extends TestCase
 	{
 		$store = Mockery::mock(StoreInterface::class);
 
-		$store->shouldReceive('getExpiration')->once()->with('foo:bar')->andReturn(null);
+		$store->shouldReceive('getExpiration')->once()->with($this->expectedKey())->andReturn(null);
 
 		$context = Mockery::mock(ContextInterface::class);
 
@@ -119,7 +127,7 @@ class RateLimiterTest extends TestCase
 
 		$store = Mockery::mock(StoreInterface::class);
 
-		$store->shouldReceive('increment')->once()->with('foo:bar', Mockery::type(DateTimeInterface::class))->andReturn(5);
+		$store->shouldReceive('increment')->once()->with($this->expectedKey(), Mockery::type(DateTimeInterface::class))->andReturn(5);
 
 		$context = Mockery::mock(ContextInterface::class);
 

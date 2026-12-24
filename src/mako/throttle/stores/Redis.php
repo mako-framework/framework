@@ -12,7 +12,6 @@ use mako\chrono\TimeImmutable;
 use mako\redis\Redis as RedisClient;
 use Override;
 
-use function hash;
 use function time;
 
 /**
@@ -34,7 +33,7 @@ class Redis implements StoreInterface
 	 */
 	protected function getKey(string $key): string
 	{
-		return $this->prefix . hash('xxh128', $key);
+		return "{$this->prefix}{$key}";
 	}
 
 	/**

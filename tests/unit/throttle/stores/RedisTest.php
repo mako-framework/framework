@@ -24,7 +24,7 @@ class RedisTest extends TestCase
 	{
 		$redis = Mockery::mock(Redis::class);
 
-		$redis->shouldReceive('get')->once()->andReturn(42);
+		$redis->shouldReceive('get')->once()->with('mako:throttle:foobar')->andReturn(42);
 
 		$store = new RedisStore($redis);
 
@@ -38,7 +38,7 @@ class RedisTest extends TestCase
 	{
 		$redis = Mockery::mock(Redis::class);
 
-		$redis->shouldReceive('get')->once()->andReturn(null);
+		$redis->shouldReceive('get')->with('mako:throttle:foobar')->once()->andReturn(null);
 
 		$store = new RedisStore($redis);
 
@@ -52,7 +52,7 @@ class RedisTest extends TestCase
 	{
 		$redis = Mockery::mock(Redis::class);
 
-		$redis->shouldReceive('ttl')->once()->andReturn(3600);
+		$redis->shouldReceive('ttl')->with('mako:throttle:foobar')->once()->andReturn(3600);
 
 		$store = new RedisStore($redis);
 
@@ -66,7 +66,7 @@ class RedisTest extends TestCase
 	{
 		$redis = Mockery::mock(Redis::class);
 
-		$redis->shouldReceive('ttl')->once()->andReturn(-1);
+		$redis->shouldReceive('ttl')->with('mako:throttle:foobar')->once()->andReturn(-1);
 
 		$store = new RedisStore($redis);
 

@@ -14,6 +14,8 @@ use mako\throttle\context\ContextInterface;
 use mako\throttle\stores\StoreInterface;
 use Override;
 
+use function hash;
+
 /**
  * Rate limiter.
  */
@@ -33,7 +35,7 @@ class RateLimiter implements RateLimiterInterface
 	 */
 	protected function getKey(string $action): string
 	{
-		return "{$this->context->getIdentifier()}:{$action}";
+		return hash('xxh128', "{$this->context->getIdentifier()}:{$action}");
 	}
 
 	/**

@@ -14,7 +14,6 @@ use Override;
 use function apcu_fetch;
 use function apcu_inc;
 use function apcu_key_info;
-use function hash;
 use function time;
 
 /**
@@ -35,7 +34,7 @@ class APCu implements StoreInterface
 	 */
 	protected function getKey(string $key): string
 	{
-		return $this->prefix . hash('xxh128', $key);
+		return "{$this->prefix}{$key}";
 	}
 
 	/**
