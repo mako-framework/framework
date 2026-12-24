@@ -103,6 +103,8 @@ The major version bump is due to upping the required PHP version from `8.5` to `
 #### Changes
 
 * The `Request::getIp()` method will now return `null` instead of `127.0.0.1` when unable to determine the address of the client.
+* The rate limiter now groups IPv6 addresses by their `/64` network and treats IPv4-mapped IPv6 addresses as IPv4 addresses.
+* Rate limit keys are now hashed by the rate limiter rather than the individual stores.
 * Removed support for HTTP method overrides along with the `Request::getRealMethod()` and `Request::isFaked()` methods.
 * Renamed `Status::PayloadTooLarge` to `Status::ContentTooLarge`.
 * Renamed `Status::UnprocessableEntity` to `Status::UnprocessableContent`.
