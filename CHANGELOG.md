@@ -1,6 +1,6 @@
 ### 13.0.0 <small>(2026-??-??)</small>
 
-The major version bump is due to upping the required PHP version from `8.5` to `8.6` and a several breaking changes. Most applications built using Mako `12` should run on Mako `13` with just a few simple adjustments.
+The major version bump is due to raising the minimum required PHP version from `8.5` to `8.6` and several breaking changes. Most applications built using Mako `12` should run on Mako `13` with just a few simple adjustments.
 
 #### New
 
@@ -99,6 +99,7 @@ The major version bump is due to upping the required PHP version from `8.5` to `
 * Added TLS support for Redis connections.
 * Added support for all new Redis commands added in Redis 8.2, 8.4, 8.6, 8.8 and 8.10 to the Redis client.
 * Added `package:publish` command for publishing package resources.
+* Added support for restricting incoming requests to a set of trusted hosts.
 
 #### Changes
 
@@ -147,6 +148,7 @@ The major version bump is due to upping the required PHP version from `8.5` to `
 * Removed the following methods from the `Session` class:
 	- `Session::disableAutoCommit()`
 	- `Session::enableAutoCommit()`
+* The `Crypto::decrypt()` method now throws an exception when decryption fails instead of returning `false`.
 
 #### Deprecations
 
@@ -154,6 +156,12 @@ The major version bump is due to upping the required PHP version from `8.5` to `
 
 #### Improvements
 
+* Improved ORM hydration performance.
+* Improved request path and base path detection.
+* Improved handling of trusted proxies.
+* Improved parsing of `Accept-*` headers.
+* Improved bearer token parsing.
+* Improved handling of cryptographic errors.
 * Various improvements and optimizations.
 
 > Check out the upgrade guide for details on how to upgrade from `12.*`
