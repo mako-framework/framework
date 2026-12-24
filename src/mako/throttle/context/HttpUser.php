@@ -12,11 +12,10 @@ use mako\http\Request;
 use Override;
 use UnexpectedValueException;
 
-use function inet_ntop;
 use function inet_pton;
-use function str_contains;
 use function str_repeat;
 use function str_starts_with;
+use function strlen;
 use function substr;
 
 /**
@@ -49,25 +48,27 @@ class HttpUser implements ContextInterface
 			return 'ip:unknown';
 		}
 
-		if (!str_contains($ip, ':')) {
-			return 'ip:' . $ip;
-		}
-
 		$packed = inet_pton($ip);
 
 		if ($packed === false) {
-			throw new UnexpectedValueException('Invalid IPv6 address.');
+			throw new UnexpectedValueException('Invalid IP address.');
 		}
 
-		// Treat IPv4-mapped IPv6 addresses as IPv4.
+		// IPv4
+
+		if (strlen($packed) === 4) {
+			return 'ip:v4:' . $packed;
+		}
+
+		// Treat IPv4-mapped IPv6 addresses as IPv4
 
 		if (str_starts_with($packed, str_repeat("\0", 10) . "\xff\xff")) {
-			return 'ip:' . inet_ntop(substr($packed, 12));
+			return 'ip:v4:' . substr($packed, 12);
 		}
 
-		// Group IPv6 addresses by /64 so rotating privacy addresses share a rate limit.
+		// Group IPv6 addresses by /64 so rotating privacy addresses share a rate limit
 
-		return 'ip:' . inet_ntop(substr($packed, 0, 8) . str_repeat("\0", 8)) . '/64';
+		return 'ip:v6:' . substr($packed, 0, 8);
 	}
 
 	/**
