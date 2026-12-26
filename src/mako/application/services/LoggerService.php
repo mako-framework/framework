@@ -11,17 +11,22 @@ use mako\gatekeeper\Gatekeeper;
 use mako\http\Request;
 use mako\logger\Logger;
 use Monolog\Formatter\LineFormatter;
+use Monolog\Handler\AbstractHandler;
 use Monolog\Handler\ErrorLogHandler;
 use Monolog\Handler\HandlerInterface;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogHandler;
+use Monolog\Level;
 use Monolog\Logger as MonoLogger;
 use Monolog\Processor\PsrLogMessageProcessor;
 use Override;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Throwable;
 
 use function date;
+use function is_int;
+use function sprintf;
 
 /**
  * Logger service.
@@ -113,9 +118,19 @@ class LoggerService extends Service
 	/**
 	 * Returns a log handler.
 	 */
-	protected function getHandler(string $handler): HandlerInterface
+	protected function getHandler(string $name, null|int|Level|string $level = null): HandlerInterface
 	{
-		return $this->{"get{$handler}Handler"}();
+		$handler = $this->{"get{$name}Handler"}();
+
+		if ($level === null) {
+			return $handler;
+		}
+
+		if (!$handler instanceof AbstractHandler) {
+			throw new RuntimeException(sprintf('The [ %s ] log handler does not support configurable log levels.', $name));
+		}
+
+		return $handler->setLevel($level);
 	}
 
 	/**
@@ -134,8 +149,10 @@ class LoggerService extends Service
 					processors: ($config['replace_placeholders'] ?? true) === false ? [] : [new PsrLogMessageProcessor]
 				);
 
-				foreach ($config['handler'] as $handler) {
-					$monolog->pushHandler($this->getHandler($handler));
+				foreach ($config['handler'] as $key => $value) {
+					$handler = is_int($key) ? $this->getHandler($value) : $this->getHandler($key, $value);
+
+					$monolog->pushHandler($handler);
 				}
 
 				return (new Logger($monolog))->setContext($this->getContext());
