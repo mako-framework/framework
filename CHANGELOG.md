@@ -97,7 +97,7 @@ The major version bump is due to raising the minimum required PHP version from `
 * Added `Signer::validateOrThrow()` method.
 * Added a `SignedToken` class for generating and validating signed tokens.
 * Added TLS support for Redis connections.
-* Added support for all new Redis commands added in Redis 8.2, 8.4, 8.6, 8.8 and 8.10 to the Redis client.
+* Added support for all new Redis commands added in Redis 8.2, 8.4, 8.6, 8.8, 8.10 and 8.12 to the Redis client.
 * Added `package:publish` command for publishing package resources.
 * Added support for restricting incoming requests to a set of trusted hosts.
 * It is now possible to set each log handler's minimum log level.
