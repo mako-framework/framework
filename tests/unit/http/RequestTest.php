@@ -1285,6 +1285,9 @@ class RequestTest extends TestCase
 	#[TestWith(['sub.example.local', ['*.other.local', '*.example.local']])]
 	#[TestWith(['sub.example.local', ['other.local', '*.example.local']])]
 	#[TestWith(['example.local', ['*.example.local', 'example.local']])]
+	#[TestWith(['sub.example.local:8080', ['*.example.local:8080']])]
+	#[TestWith(['sub.sub.example.local:443', ['*.example.local:443']])]
+	#[TestWith(['SUB.EXAMPLE.LOCAL:80', ['*.example.local:80']])]
 	public function testValidateHostWithTrustedHost(string $host, array $trustedHosts): void
 	{
 		$this->expectNotToPerformAssertions();
@@ -1318,6 +1321,12 @@ class RequestTest extends TestCase
 	#[TestWith(['-sub.example.local', ['*.example.local']])]
 	#[TestWith(['sub.example.local:8080', ['*.example.local']])]
 	#[TestWith(['sub.example.local.', ['*.example.local']])]
+	#[TestWith(['sub.example.local', ['*.example.local:8080']])]
+	#[TestWith(['sub.example.local:8081', ['*.example.local:8080']])]
+	#[TestWith(['example.local:8080', ['*.example.local:8080']])]
+	#[TestWith(['badexample.local:8080', ['*.example.local:8080']])]
+	#[TestWith(['sub..example.local:8080', ['*.example.local:8080']])]
+	#[TestWith(['*.example.local:8080', ['*.example.local:8080']])]
 	public function testValidateHostWithUntrustedHost(mixed $host, array $trustedHosts = ['example.local']): void
 	{
 		$server = $this->getServerData();

@@ -40,6 +40,7 @@ use function str_starts_with;
 use function strcasecmp;
 use function strlen;
 use function strncasecmp;
+use function strrpos;
 use function strtoupper;
 use function substr;
 use function substr_compare;
@@ -326,13 +327,17 @@ class Request
 
 				$offset = 1 - $length;
 
-				// Only validate the hostname syntax once the suffix matches
+				if ($host[$offset] !== '.' || substr_compare($host, substr($trustedHost, 1), $offset, null, true) !== 0) {
+					continue;
+				}
 
-				if (
-					$host[$offset] === '.'
-					&& substr_compare($host, substr($trustedHost, 1), $offset, null, true) === 0
-					&& filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
-				) {
+				// Exclude the port from hostname validation once the entire suffix has matched
+
+				$portOffset = strrpos($trustedHost, ':');
+
+				$hostname = $portOffset === false ? $host : substr($host, 0, $portOffset - $length);
+
+				if (filter_var($hostname, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false) {
 					return true;
 				}
 			}
