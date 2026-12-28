@@ -607,9 +607,10 @@ class Request
 	{
 		if ($this->isSecure === null) {
 			if (
-				($ip = $this->getRemoteAddress()) !== null
-				&& $this->isTrustedProxy($ip)
+				$this->trustedProxies !== []
 				&& $this->server->get('HTTP_X_FORWARDED_PROTO') === 'https'
+				&& ($ip = $this->getRemoteAddress()) !== null
+				&& $this->isTrustedProxy($ip)
 			) {
 				return $this->isSecure = true;
 			}
