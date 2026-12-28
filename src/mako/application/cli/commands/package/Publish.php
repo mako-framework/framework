@@ -15,22 +15,26 @@ use mako\cli\input\arguments\PositionalArgument;
 use mako\cli\input\Input;
 use mako\cli\output\Output;
 use mako\file\FileSystem;
+use mako\file\Finder;
 use mako\file\Permission;
 use mako\file\Permissions;
 use mako\reactor\attributes\CommandArguments;
 use mako\reactor\attributes\CommandDescription;
 use mako\reactor\Command;
+use mako\utility\Arr;
 
-use function array_diff;
+use function array_keys;
 use function array_unique;
-use function basename;
-use function file_get_contents;
-use function in_array;
-use function is_file;
+use function dirname;
+use function is_array;
+use function is_bool;
 use function json_decode;
 use function realpath;
 use function sprintf;
+use function str_contains;
 use function str_replace;
+use function strlen;
+use function substr;
 
 /**
  * Command that publishes package resources into the application.
@@ -38,17 +42,23 @@ use function str_replace;
 #[CommandDescription(
 	'Publishes package resources into the application.',
 	additionalInformation: <<<'INFO'
-	Note that this command does not install the packages themselves; it only copies resources from packages that are already installed via Composer.
+	This command copies resources from packages that are already installed via Composer.
 
 	If no package names are provided then resources from a set of whitelisted first-party packages will be published.
 
-	Existing files that differ from the package versions are skipped by default. Use the --force flag to override them without confirming or the --confirm flag to be asked about each file.
+	Packages declare resources in the "extra.mako.publish" section of their composer.json file. Resources set to true are published by default.
 
-	Packages opt in to resource publication through the "extra.mako.publish" section of their composer.json file.
+	Use --config, --views or --i18n to include resources set to false. Use --all to publish all declared resources from the selected packages.
+
+	Identical files are skipped silently. By default, the command lists files that differ from the package versions and leaves them unchanged. Use --confirm to approve each overwrite or --force to overwrite all differing files without prompting.
 	INFO
 )]
 #[CommandArguments(
 	new PositionalArgument('package', 'Package names to publish', Argument::IS_ARRAY | Argument::IS_OPTIONAL),
+	new NamedArgument('config', null, 'Include optional config files', Argument::IS_BOOL),
+	new NamedArgument('views', null, 'Include optional views', Argument::IS_BOOL),
+	new NamedArgument('i18n', null, 'Include optional i18n files', Argument::IS_BOOL),
+	new NamedArgument('all', null, 'Publish all declared resources', Argument::IS_BOOL),
 	new NamedArgument('force', 'f', 'Override existing files without confirming', Argument::IS_BOOL),
 	new NamedArgument('confirm', 'c', 'Ask for confirmation before overriding existing files', Argument::IS_BOOL),
 )]
@@ -56,11 +66,24 @@ class Publish extends Command
 {
 	/**
 	 * Whitelisted packages.
+	 *
+	 * @var array<int, string>
 	 */
 	protected const array WHITELIST = [
 		'mako/mcp',
 		'mako/repl',
 		'mako/toolbar',
+	];
+
+	/**
+	 * Resource paths relative to the package and application directories.
+	 *
+	 * @var array<string, string>
+	 */
+	protected const array RESOURCE_PATHS = [
+		'config' => 'config',
+		'views'  => 'resources/views',
+		'i18n'   => 'resources/i18n',
 	];
 
 	/**
@@ -72,6 +95,11 @@ class Publish extends Command
 	 * Should we ask for confirmation before overriding existing files?
 	 */
 	protected bool $confirm = false;
+
+	/**
+	 * Were any files skipped because they differ from the package versions?
+	 */
+	protected bool $skippedModifiedFiles = false;
 
 	/**
 	 * {@inheritDoc}
@@ -94,6 +122,53 @@ class Publish extends Command
 	}
 
 	/**
+	 * Returns the installation path of the package if available.
+	 */
+	protected function getPackagePath(string $packageName): ?string
+	{
+		if (!InstalledVersions::isInstalled($packageName)) {
+			return null;
+		}
+
+		$path = InstalledVersions::getInstallPath($packageName);
+
+		if (empty($path)) {
+			return null;
+		}
+
+		$path = realpath($path);
+
+		return $path !== false && $this->fileSystem->isFile("{$path}/composer.json") ? $path : null;
+	}
+
+	/**
+	 * Returns the resources declared by the package and their publication defaults.
+	 *
+	 * @return array<string, bool>
+	 */
+	protected function getPublishableResources(string $packagePath): array
+	{
+		$composerJson = $this->fileSystem->get("{$packagePath}/composer.json");
+		$composerData = $composerJson === false ? null : json_decode($composerJson, associative: true);
+
+		if (!is_array($composerData)) {
+			return [];
+		}
+
+		$resources = [];
+
+		foreach (array_keys(static::RESOURCE_PATHS) as $resource) {
+			$byDefault = Arr::get($composerData, "extra.mako.publish.{$resource}");
+
+			if (is_bool($byDefault)) {
+				$resources[$resource] = $byDefault;
+			}
+		}
+
+		return $resources;
+	}
+
+	/**
 	 * Creates the directory if it doesn't already exist.
 	 */
 	protected function createDirectoryIfItDoesNotExist(string $path): void
@@ -112,39 +187,48 @@ class Publish extends Command
 	}
 
 	/**
-	 * Copies the file unless an identical file already exists. Existing files that differ
-	 * are overridden in "force" mode, after confirmation in "confirm" mode and skipped otherwise.
+	 * Returns true if an existing file should be overridden.
 	 */
-	protected function copyFile(string $source, string $configPath): bool
+	protected function shouldOverride(string $source, string $destination): bool
 	{
-		$destination = $configPath . '/' . basename($source);
-
-		if ($this->fileSystem->has($destination)) {
-			// Skip the file if it's identical to the source
-
-			if ($this->fileSystem->info($source)->getHash() === $this->fileSystem->info($destination)->getHash()) {
-				return false;
-			}
-
-			// Skip the file unless we're in "force" mode or get
-			// a confirmation from the user in "confirm" mode
-
-			if (!$this->force) {
-				if (!$this->confirm) {
-					return false;
-				}
-
-				$confirmed = $this->confirm("Do you want to override \"<yellow>{$destination}</yellow>\"?");
-
-				$this->nl();
-
-				if (!$confirmed) {
-					return false;
-				}
-			}
+		if ($this->fileSystem->info($source)->getHash() === $this->fileSystem->info($destination)->getHash()) {
+			return false;
 		}
 
-		$this->fileSystem->copy($source, $destination);
+		if ($this->force) {
+			return true;
+		}
+
+		if (!$this->confirm) {
+			$this->skippedModifiedFiles = true;
+
+			$this->write(sprintf('<blue>*</blue> Skipped "<yellow>%s</yellow>" because it differs from the package version.', $destination));
+			$this->nl();
+
+			return false;
+		}
+
+		$confirmed = $this->confirm("Do you want to override \"<yellow>{$destination}</yellow>\"?");
+
+		$this->nl();
+
+		return $confirmed;
+	}
+
+	/**
+	 * Copies a file to its destination and sets its permissions.
+	 */
+	protected function copyFile(string $source, string $destination): bool
+	{
+		if ($this->fileSystem->has($destination) && !$this->shouldOverride($source, $destination)) {
+			return false;
+		}
+
+		$this->createDirectoryIfItDoesNotExist(dirname($destination));
+
+		if (!$this->fileSystem->copy($source, $destination)) {
+			return false;
+		}
 
 		$this->fileSystem->setPermissions(
 			$destination,
@@ -159,43 +243,100 @@ class Publish extends Command
 	}
 
 	/**
-	 * Copies config file(s).
+	 * Copies the files of a resource while preserving their directory structure.
 	 */
-	protected function copyConfig(string $packageName, string $packagePath): bool
+	protected function copyResource(string $packageName, string $packagePath, string $resource): bool
 	{
-		// Return early if the package doesn't have any config files
+		$path = static::RESOURCE_PATHS[$resource];
+		$source = "{$packagePath}/{$path}";
 
-		if (
-			!$this->fileSystem->has("{$packagePath}/config")
-			|| empty($files = $this->fileSystem->glob("{$packagePath}/config/*.php"))
-		) {
+		if (!$this->fileSystem->isDirectory($source) || $this->fileSystem->isLink($source)) {
 			return false;
 		}
 
-		// Build config path
+		$destination = "{$this->app->getPath()}/{$path}/packages/{$this->getFileNamespace($packageName)}";
 
-		$configPath = $this->app->getPath() . '/config/packages/' . $this->getFileNamespace($packageName);
+		// Views may use custom renderers. Only publish top-level config files.
 
-		// Create directory if it doesn't already exist
-
-		$this->createDirectoryIfItDoesNotExist($configPath);
-
-		// Copy config file(s)
+		$finder = new Finder(
+			[$source],
+			pattern: $resource === 'views' ? null : '/\.php$/',
+			maxDepth: $resource === 'config' ? 0 : null
+		);
 
 		$copied = false;
+		$offset = strlen($source);
 
-		foreach ($files as $file) {
-			$copied = $this->copyFile($file, $configPath) || $copied;
+		/** @var string $file */
+		foreach ($finder->find() as $file) {
+			$relativePath = substr($file, $offset);
+
+			if (
+				str_contains($relativePath, DIRECTORY_SEPARATOR . '.')
+				|| $this->fileSystem->isLink($file)
+				|| !$this->fileSystem->isFile($file)
+			) {
+				continue;
+			}
+
+			if ($this->copyFile($file, $destination . $relativePath)) {
+				$copied = true;
+			}
 		}
 
 		return $copied;
 	}
 
 	/**
-	 * Publish resources.
+	 * Publishes the default and explicitly requested resources of a package.
+	 *
+	 * @param array<string, bool> $resources
+	 * @param array<string, bool> $requested
 	 */
-	public function execute(array $package = [], bool $force = false, bool $confirm = false): int
+	protected function publishResources(string $packageName, string $packagePath, array $resources, array $requested): bool
 	{
+		$published = false;
+
+		foreach ($resources as $resource => $byDefault) {
+			$label = $resource === 'views' ? 'views' : "{$resource} files";
+
+			if (!$byDefault && !$requested[$resource]) {
+				$this->write(sprintf(
+					'<blue>*</blue> Skipped %s from "<yellow>%s</yellow>". Use <yellow>--%s</yellow> to publish them.',
+					$label,
+					$packageName,
+					$resource
+				));
+				$this->nl();
+
+				continue;
+			}
+
+			if ($this->copyResource($packageName, $packagePath, $resource)) {
+				$this->write(sprintf('<green>*</green> Published %s from "<yellow>%s</yellow>".', $label, $packageName));
+				$this->nl();
+
+				$published = true;
+			}
+		}
+
+		return $published;
+	}
+
+	/**
+	 * Publishes package resources.
+	 *
+	 * @param array<int, string> $package
+	 */
+	public function execute(
+		array $package = [],
+		bool $force = false,
+		bool $confirm = false,
+		bool $config = false,
+		bool $views = false,
+		bool $i18n = false,
+		bool $all = false
+	): int {
 		$this->nl();
 
 		if ($force && $confirm) {
@@ -214,44 +355,32 @@ class Publish extends Command
 
 		$this->force = $force;
 		$this->confirm = $confirm;
+		$this->skippedModifiedFiles = false;
 
-		$found = [];
+		$requested = [
+			'config' => $all || $config,
+			'views'  => $all || $views,
+			'i18n'   => $all || $i18n,
+		];
+
+		$notFound = [];
 		$published = 0;
-		$success = true;
-
 		$packagesToPublish = $package === [] ? static::WHITELIST : array_unique($package);
 
 		// Loop over packages and publish resources
 
-		foreach (InstalledVersions::getInstalledPackages() as $packageName) {
-			if (!in_array($packageName, $packagesToPublish)) {
+		foreach ($packagesToPublish as $packageName) {
+			$packagePath = $this->getPackagePath($packageName);
+
+			if ($packagePath === null) {
+				$notFound[] = $packageName;
+
 				continue;
 			}
 
-			$packagePath = InstalledVersions::getInstallPath($packageName);
+			$resources = $this->getPublishableResources($packagePath);
 
-			if (empty($packagePath)) {
-				continue;
-			}
-
-			$packagePath = realpath($packagePath);
-
-			$composerJson = "{$packagePath}/composer.json";
-
-			if (!is_file($composerJson)) {
-				continue;
-			}
-
-			$found[] = $packageName;
-
-			$composerData = json_decode(
-				file_get_contents($composerJson),
-				associative: true
-			);
-
-			$makoPublish = $composerData['extra']['mako']['publish'] ?? null;
-
-			if ($makoPublish === null) {
+			if ($resources === []) {
 				if ($package !== []) {
 					$this->write(sprintf('<blue>*</blue> The "<yellow>%s</yellow>" package has no publishable resources.', $packageName));
 					$this->nl();
@@ -260,33 +389,28 @@ class Publish extends Command
 				continue;
 			}
 
-			$publishedResources = false;
-
-			if (($makoPublish['config'] ?? false) && $this->copyConfig($packageName, $packagePath)) {
-				$this->write(sprintf('<green>*</green> Published config file(s) from "<yellow>%s</yellow>".', $packageName));
-				$this->nl();
-				$publishedResources = true;
+			if ($this->publishResources($packageName, $packagePath, $resources, $requested)) {
+				$published++;
 			}
-
-			$publishedResources && $published++;
 		}
 
 		// Print report
 
-		if ($package !== []) {
-			$notFound = array_diff($packagesToPublish, $found);
+		if ($this->skippedModifiedFiles) {
+			$this->write('Run interactively with <yellow>--confirm</yellow> to approve each overwrite or use <yellow>--force</yellow> to overwrite all differing files without prompting.');
+			$this->nl();
+		}
 
-			if ($notFound !== []) {
-				$success = false;
+		$success = $package === [] || $notFound === [];
 
-				$this->error('The following packages were not found among the installed Composer packages:');
+		if (!$success) {
+			$this->error('The following packages were not found among the installed Composer packages:');
 
-				foreach ($notFound as $notFoundPackage) {
-					$this->error(" - {$notFoundPackage}");
-				}
-
-				$this->nl();
+			foreach ($notFound as $notFoundPackage) {
+				$this->error(" - {$notFoundPackage}");
 			}
+
+			$this->nl();
 		}
 
 		$this->write(sprintf('Published resources from <yellow>%s</yellow> %s.', $published, $published === 1 ? 'package' : 'packages'));
