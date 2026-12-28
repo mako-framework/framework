@@ -843,19 +843,9 @@ trait CoreTrait
 		return $this->buildAndSendCommandAndReturnResponse(['PFCOUNT'], $arguments);
 	}
 
-	public function pfDebug(...$arguments): mixed
-	{
-		return $this->buildAndSendCommandAndReturnResponse(['PFDEBUG'], $arguments);
-	}
-
 	public function pfMerge(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['PFMERGE'], $arguments);
-	}
-
-	public function pfSelfTest(...$arguments): mixed
-	{
-		return $this->buildAndSendCommandAndReturnResponse(['PFSELFTEST'], $arguments);
 	}
 
 	// List
@@ -1341,24 +1331,9 @@ trait CoreTrait
 		return $this->buildAndSendCommandAndReturnResponse(['MODULE', 'UNLOAD'], $arguments);
 	}
 
-	public function psync(...$arguments): mixed
-	{
-		return $this->buildAndSendCommandAndReturnResponse(['PSYNC'], $arguments);
-	}
-
-	public function replConf(...$arguments): mixed
-	{
-		return $this->buildAndSendCommandAndReturnResponse(['REPLCONF'], $arguments);
-	}
-
 	public function replicaOf(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['REPLICAOF'], $arguments);
-	}
-
-	public function restoreAsking(...$arguments): mixed
-	{
-		return $this->buildAndSendCommandAndReturnResponse(['RESTORE-ASKING'], $arguments);
 	}
 
 	public function role(...$arguments): mixed
@@ -1400,11 +1375,6 @@ trait CoreTrait
 	public function swapDb(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['SWAPDB'], $arguments);
-	}
-
-	public function sync(...$arguments): mixed
-	{
-		return $this->buildAndSendCommandAndReturnResponse(['SYNC'], $arguments);
 	}
 
 	public function time(...$arguments): mixed
@@ -1823,11 +1793,6 @@ trait CoreTrait
 		return $this->buildAndSendCommandAndReturnResponse(['XGROUP', 'SETID'], $arguments);
 	}
 
-	public function xIdmpRecord(...$arguments): mixed
-	{
-		return $this->buildAndSendCommandAndReturnResponse(['XIDMPRECORD'], $arguments);
-	}
-
 	public function xInfoConsumers(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['XINFO', 'CONSUMERS'], $arguments);
@@ -1876,11 +1841,6 @@ trait CoreTrait
 	public function xRevRange(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['XREVRANGE'], $arguments);
-	}
-
-	public function xSetId(...$arguments): mixed
-	{
-		return $this->buildAndSendCommandAndReturnResponse(['XSETID'], $arguments);
 	}
 
 	public function xTrim(...$arguments): mixed
