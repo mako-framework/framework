@@ -138,6 +138,11 @@ trait CoreTrait
 		return $this->buildAndSendCommandAndReturnResponse(['BITPOS'], $arguments);
 	}
 
+	public function bitRangeIntArray(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['BITRANGEINTARRAY'], $arguments);
+	}
+
 	public function getBit(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['GETBIT'], $arguments);
@@ -441,6 +446,26 @@ trait CoreTrait
 	}
 
 	// Generic
+
+	public function blessClear(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['BLESS', 'CLEAR'], $arguments);
+	}
+
+	public function blessGet(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['BLESS', 'GET'], $arguments);
+	}
+
+	public function blessScan(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['BLESS', 'SCAN'], $arguments);
+	}
+
+	public function blessSet(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['BLESS', 'SET'], $arguments);
+	}
 
 	public function copy(...$arguments): mixed
 	{
@@ -1394,6 +1419,11 @@ trait CoreTrait
 		return $this->buildAndSendCommandAndReturnResponse(['SADD'], $arguments);
 	}
 
+	public function sAddEx(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['SADDEX'], $arguments);
+	}
+
 	public function sCard(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['SCARD'], $arguments);
@@ -1412,6 +1442,21 @@ trait CoreTrait
 	public function sDiffStore(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['SDIFFSTORE'], $arguments);
+	}
+
+	public function sExpire(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['SEXPIRE'], $arguments);
+	}
+
+	public function sExpireAt(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['SEXPIREAT'], $arguments);
+	}
+
+	public function sExpireTime(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['SEXPIRETIME'], $arguments);
 	}
 
 	public function sInter(...$arguments): mixed
@@ -1449,9 +1494,34 @@ trait CoreTrait
 		return $this->buildAndSendCommandAndReturnResponse(['SMOVE'], $arguments);
 	}
 
+	public function sPersist(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['SPERSIST'], $arguments);
+	}
+
+	public function sPExpire(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['SPEXPIRE'], $arguments);
+	}
+
+	public function sPExpireAt(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['SPEXPIREAT'], $arguments);
+	}
+
+	public function sPExpireTime(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['SPEXPIRETIME'], $arguments);
+	}
+
 	public function sPop(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['SPOP'], $arguments);
+	}
+
+	public function sPTtl(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['SPTTL'], $arguments);
 	}
 
 	public function sRandMember(...$arguments): mixed
@@ -1467,6 +1537,11 @@ trait CoreTrait
 	public function sScan(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['SSCAN'], $arguments);
+	}
+
+	public function sTtl(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['STTL'], $arguments);
 	}
 
 	public function sUnion(...$arguments): mixed
@@ -1485,6 +1560,11 @@ trait CoreTrait
 	}
 
 	// Sorted set
+
+	public function bzMove(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['BZMOVE'], $arguments);
+	}
 
 	public function bzMPop(...$arguments): mixed
 	{
@@ -1549,6 +1629,16 @@ trait CoreTrait
 	public function zLexCount(...$arguments): mixed
 	{
 		return $this->buildAndSendCommandAndReturnResponse(['ZLEXCOUNT'], $arguments);
+	}
+
+	public function zMove(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['ZMOVE'], $arguments);
+	}
+
+	public function zMoveMember(...$arguments): mixed
+	{
+		return $this->buildAndSendCommandAndReturnResponse(['ZMOVEMEMBER'], $arguments);
 	}
 
 	public function zMPop(...$arguments): mixed
