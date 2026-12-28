@@ -42,6 +42,7 @@ use function strlen;
 use function strncasecmp;
 use function strtoupper;
 use function substr;
+use function substr_compare;
 use function trim;
 
 /**
@@ -303,6 +304,47 @@ class Request
 	}
 
 	/**
+	 * Checks whether the host matches a trusted host or wildcard pattern, ignoring case.
+	 * Wildcard patterns match subdomains at any depth but not the domain itself.
+	 */
+	protected function matchesTrustedHost(string $host): bool
+	{
+		$hostLength = strlen($host);
+
+		foreach ($this->trustedHosts as $trustedHost) {
+			$length = strlen($trustedHost);
+
+			// Even a wildcard pattern requires at least one character in place of the asterisk
+
+			if ($length > $hostLength) {
+				continue;
+			}
+
+			if (str_starts_with($trustedHost, '*.')) {
+				// Include the leading dot in the suffix comparison to prevent
+				// "*.example.com" from matching "badexample.com"
+
+				$offset = 1 - $length;
+
+				// Only validate the hostname syntax once the suffix matches
+
+				if (
+					$host[$offset] === '.'
+					&& substr_compare($host, substr($trustedHost, 1), $offset, null, true) === 0
+					&& filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
+				) {
+					return true;
+				}
+			}
+			elseif ($length === $hostLength && strcasecmp($host, $trustedHost) === 0) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Validates the request host.
 	 */
 	public function validateHost(): void
@@ -313,11 +355,14 @@ class Request
 
 		$host = $this->server->get('HTTP_HOST');
 
-		if (is_string($host) && $host !== '') {
-			foreach ($this->trustedHosts as $trustedHost) {
-				if (strcasecmp($host, $trustedHost) === 0) {
-					return;
-				}
+		// Prevent a literal wildcard in the Host header from passing the exact match check
+
+		if (is_string($host) && $host !== '' && $host[0] !== '*') {
+			// Check for an exact match first to keep case-insensitive comparisons
+			// and wildcard matching off the hot path
+
+			if (in_array($host, $this->trustedHosts, true) || $this->matchesTrustedHost($host)) {
+				return;
 			}
 		}
 

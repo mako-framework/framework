@@ -1277,6 +1277,14 @@ class RequestTest extends TestCase
 	#[TestWith(['127.0.0.1', ['127.0.0.1']])]
 	#[TestWith(['[::1]', ['[::1]']])]
 	#[TestWith(['[::1]:8080', ['[::1]:8080']])]
+	#[TestWith(['a.example.local', ['*.example.local']])]
+	#[TestWith(['sub.example.local', ['*.example.local']])]
+	#[TestWith(['sub.sub.example.local', ['*.example.local']])]
+	#[TestWith(['SUB.EXAMPLE.LOCAL', ['*.example.local']])]
+	#[TestWith(['sub.example.local', ['*.EXAMPLE.LOCAL']])]
+	#[TestWith(['sub.example.local', ['*.other.local', '*.example.local']])]
+	#[TestWith(['sub.example.local', ['other.local', '*.example.local']])]
+	#[TestWith(['example.local', ['*.example.local', 'example.local']])]
 	public function testValidateHostWithTrustedHost(string $host, array $trustedHosts): void
 	{
 		$this->expectNotToPerformAssertions();
@@ -1300,13 +1308,23 @@ class RequestTest extends TestCase
 	#[TestWith([''])]
 	#[TestWith([null])]
 	#[TestWith([['example.local']])]
-	public function testValidateHostWithUntrustedHost(mixed $host): void
+	#[TestWith(['example.local', ['*.example.local']])]
+	#[TestWith(['.example.local', ['*.example.local']])]
+	#[TestWith(['badexample.local', ['*.example.local']])]
+	#[TestWith(['sub.other.local', ['*.example.local']])]
+	#[TestWith(['sub.example.local.other', ['*.example.local']])]
+	#[TestWith(['*.example.local', ['*.example.local']])]
+	#[TestWith(['sub..example.local', ['*.example.local']])]
+	#[TestWith(['-sub.example.local', ['*.example.local']])]
+	#[TestWith(['sub.example.local:8080', ['*.example.local']])]
+	#[TestWith(['sub.example.local.', ['*.example.local']])]
+	public function testValidateHostWithUntrustedHost(mixed $host, array $trustedHosts = ['example.local']): void
 	{
 		$server = $this->getServerData();
 
 		$server['HTTP_HOST'] = $host;
 
-		$request = new Request(['server' => $server], trustedHosts: ['example.local']);
+		$request = new Request(['server' => $server], trustedHosts: $trustedHosts);
 
 		$this->expectException(BadRequestException::class);
 		$this->expectExceptionMessageIs('Invalid host.');
