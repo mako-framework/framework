@@ -19,9 +19,8 @@ use mako\security\signer\Signer;
 use mako\utility\Arr;
 use mako\utility\ip\IP;
 
-use function array_map;
-use function array_reverse;
 use function basename;
+use function count;
 use function dirname;
 use function explode;
 use function file_get_contents;
@@ -569,28 +568,27 @@ class Request
 				return null;
 			}
 
-			if ($this->isTrustedProxy($ip)) {
-				$forwarded = $this->server->get('HTTP_X_FORWARDED_FOR');
+			if (
+				$this->trustedProxies !== []
+				&& is_string($forwarded = $this->server->get('HTTP_X_FORWARDED_FOR'))
+				&& $forwarded !== ''
+				&& $this->isTrustedProxy($ip)
+			) {
+				$ips = explode(',', $forwarded);
 
-				if (is_string($forwarded) && $forwarded !== '') {
-					$ips = array_reverse(array_map(trim(...), explode(',', $forwarded)));
+				for ($i = count($ips) - 1; $i >= 0; --$i) {
+					$candidate = trim($ips[$i]);
 
-					$clientIp = $ip;
-
-					foreach ($ips as $candidate) {
-						if (filter_var($candidate, FILTER_VALIDATE_IP) === false) {
-							$clientIp = $ip;
-							break;
-						}
-
-						$clientIp = $candidate;
-
-						if ($this->isTrustedProxy($candidate) === false) {
-							break;
-						}
+					if (filter_var($candidate, FILTER_VALIDATE_IP) === false) {
+						break;
 					}
 
-					$ip = $clientIp;
+					// The leftmost valid address is the last possible result
+
+					if ($i === 0 || $this->isTrustedProxy($candidate) === false) {
+						$ip = $candidate;
+						break;
+					}
 				}
 			}
 
