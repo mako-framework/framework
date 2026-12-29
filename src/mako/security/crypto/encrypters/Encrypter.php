@@ -30,7 +30,7 @@ abstract class Encrypter
 	 * Returns a PBKDF2 key derivation of the supplied key.
 	 */
 	protected function deriveKey(
-		int $keyDerivationIterations,
+		?int $keyDerivationIterations,
 		#[SensitiveParameter] string $key,
 		#[SensitiveParameter] string $salt,
 		int $keySize
@@ -39,7 +39,7 @@ abstract class Encrypter
 			static::DERIVATION_HASH,
 			$key,
 			$salt,
-			$keyDerivationIterations,
+			$keyDerivationIterations ?? static::DEFAULT_DERIVATION_ITERATIONS,
 			$keySize,
 			true
 		);
