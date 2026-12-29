@@ -2069,12 +2069,12 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### New
 
-* Added ```Connection::pairs()``` method.
-* Added ```Query::pairs()``` method.
-* Added ```Collection::merge()``` method.
-* ```Collection::map()``` callables can now accept the item key as a second argument.
-* ```Collection::filter()``` callables can now accept the item key as a second argument.
-* It is now possible to auto assign variables to views using the ```ViewFactory::autoAssign()``` method.
+* Added `Connection::pairs()` method.
+* Added `Query::pairs()` method.
+* Added `Collection::merge()` method.
+* `Collection::map()` callables can now accept the item key as a second argument.
+* `Collection::filter()` callables can now accept the item key as a second argument.
+* It is now possible to auto assign variables to views using the `ViewFactory::autoAssign()` method.
 * JSON responses can now set the response status code.
 * It is now possible to capture output in a template using the new `{% capture:name %}...{% endcapture %}` blocks.
 * Added `{% nospace %}...{% endnospace %}` blocks to template syntax that will remove all whitespace between HTML tags.
@@ -2147,7 +2147,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* The ```Memcache::putIfNotexists()``` and ```Memcached::putIfNotexists()``` methods will now support TTLs longer than 30 days.
+* The `Memcache::putIfNotexists()` and `Memcached::putIfNotexists()` methods will now support TTLs longer than 30 days.
 
 --------------------------------------------------------
 
@@ -2163,7 +2163,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* ```ManyToMany::synchronize()``` will no longer execute unnecessary and invalid queries that cause exceptions.
+* `ManyToMany::synchronize()` will no longer execute unnecessary and invalid queries that cause exceptions.
 
 --------------------------------------------------------
 
@@ -2195,7 +2195,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### New
 
-* Added ```ManyToMany::alongWith()``` method.
+* Added `ManyToMany::alongWith()` method.
 
 --------------------------------------------------------
 
@@ -2227,32 +2227,32 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### New
 
-* Added ```putIfNotexists()``` method to all cache adapters.
-* The ```apcu```, ```memcached```, ```memory```, ```null``` and ```redis``` cache stores now implement the new ```mako\cache\stores\IncrementDecrementInterface``` interface.
-* Added ```Collection::getValues()``` method.
-* Added ```Collection::each()``` method.
-* Added ```Collection::map()``` method.
-* Added ```Collection::filter()``` method.
+* Added `putIfNotexists()` method to all cache adapters.
+* The `apcu`, `memcached`, `memory`, `null` and `redis` cache stores now implement the new `mako\cache\stores\IncrementDecrementInterface` interface.
+* Added `Collection::getValues()` method.
+* Added `Collection::each()` method.
+* Added `Collection::map()` method.
+* Added `Collection::filter()` method.
 * It is now possible to pass custom PDO options to a connection.
-* It is now possible to format numbers in i18n strings using the ```<number>``` tag.
+* It is now possible to format numbers in i18n strings using the `<number>` tag.
 
 #### Changes
 
-* The ```Gatekeeper``` library has been rewritten. It is now possible to implement custom authentication adapters.
-* The ```Gatekeeper::basicAuth()``` method will now always return a boolean value.
+* The `Gatekeeper` library has been rewritten. It is now possible to implement custom authentication adapters.
+* The `Gatekeeper::basicAuth()` method will now always return a boolean value.
 * Headers will now be set with the case that they where defined with.
-* The ```CacheManager::instance()``` method now returns a ```mako\cache\stores\StoreInterface``` instance instead of a ```mako\cache\Cache``` instance.
+* The `CacheManager::instance()` method now returns a `mako\cache\stores\StoreInterface` instance instead of a `mako\cache\Cache` instance.
 
 #### Bugfixes
 
-* The reactor ```--env``` flag now works as expected.
+* The reactor `--env` flag now works as expected.
 
 #### Improvements
 
 * The ORM will now use fully qualified column names in the relation query criterion.
 * Various improvements and optimizations.
 
-> Check out the upgrade guide for details on how to upgrade from ```5.1.*.```
+> Check out the upgrade guide for details on how to upgrade from `5.1.*.`
 
 --------------------------------------------------------
 
@@ -2284,14 +2284,14 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### New
 
-* Added a optional ```NullableTrait``` to the ORM.
-* Added ```Command::STATUS_SUCCESS``` constant.
-* Added ```Command::STATUS_ERROR``` constant.
-* Added ```cache.remove``` command.
-* Added ```cache.clear``` command.
-* Added ```application.base_url``` config key.
+* Added a optional `NullableTrait` to the ORM.
+* Added `Command::STATUS_SUCCESS` constant.
+* Added `Command::STATUS_ERROR` constant.
+* Added `cache.remove` command.
+* Added `cache.clear` command.
+* Added `application.base_url` config key.
 * Now possible to set middleware priority.
-* The ORM now allows you to configure the foreign key name using the ```$foreignKeyName``` property.
+* The ORM now allows you to configure the foreign key name using the `$foreignKeyName` property.
 
 #### Changes
 
@@ -2305,7 +2305,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 * ORM::getForeignKey() now uses Str::camel2underscored() instead of strtolower().
 
-> Check out the upgrade guide for details on how to upgrade from ```5.0.*.```
+> Check out the upgrade guide for details on how to upgrade from `5.0.*.`
 
 --------------------------------------------------------
 
@@ -2412,11 +2412,11 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* Fixed issue with ```Gatekeeper::forceLogin()```.
+* Fixed issue with `Gatekeeper::forceLogin()`.
 
 #### Improvements
 
-* Error handler now supports ```xdebug.overload_var_dump```.
+* Error handler now supports `xdebug.overload_var_dump`.
 
 --------------------------------------------------------
 
@@ -2424,7 +2424,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* ```ORM::toArray()``` will no longer try to convert ```false``` to an array.
+* `ORM::toArray()` will no longer try to convert `false` to an array.
 
 --------------------------------------------------------
 
@@ -2432,7 +2432,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* Corrected the return type of the ```View::assign()``` method.
+* Corrected the return type of the `View::assign()` method.
 
 --------------------------------------------------------
 
@@ -2440,12 +2440,12 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* The ```$shouldTouchOnInsert```, ```$shouldTouchOnUpdate``` and ```$shouldTouchOnDelete``` properties of the ```TimestampedTrait``` now work as expected.
+* The `$shouldTouchOnInsert`, `$shouldTouchOnUpdate` and `$shouldTouchOnDelete` properties of the `TimestampedTrait` now work as expected.
 
 #### Improvements
 
 * The redis client now supports dash-separated commands.
-* Checking a ORM relation with ```isset()``` will now lazy load it if it hasn't already been loaded.
+* Checking a ORM relation with `isset()` will now lazy load it if it hasn't already been loaded.
 
 --------------------------------------------------------
 
@@ -2469,7 +2469,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Changes
 
-* ```Request::file()``` now returns ```UploadedFile``` objects.
+* `Request::file()` now returns `UploadedFile` objects.
 
 #### Bugfixes
 
@@ -2481,7 +2481,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### New
 
-* Added ```Connection::yield()``` and ```Query::yield()``` methods that allow you to iterate over result sets using a generator.
+* Added `Connection::yield()` and `Query::yield()` methods that allow you to iterate over result sets using a generator.
 
 --------------------------------------------------------
 
@@ -2489,7 +2489,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* Fixed  ```Query::first()``` fetch mode bug.
+* Fixed  `Query::first()` fetch mode bug.
 
 --------------------------------------------------------
 
@@ -2501,7 +2501,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Improvements
 
-* ```Query::countDistinct()``` now supports an array of columns names.
+* `Query::countDistinct()` now supports an array of columns names.
 
 --------------------------------------------------------
 
@@ -2544,74 +2544,74 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 * The query builder now supports [row-level locking](:base_url:/docs/5.0/databases-sql:query-builder#row_level_locking).
 * The query builder now has a [unified syntax for querying JSON fields](:base_url:/docs/5.0/databases-sql:query-builder#JSON_data).
 * New and simplified [pagination functionality](:base_url:/docs/5.0/learn-more:pagination#usage_with_the_query_builder) when using the query builder.
-* Added ```Query::havingRaw()``` method.
-* Added ```Query::orHavingRaw()``` method.
-* Added ```Query::columns()``` method.
-* Added ```Query::countDistinct()``` method.
+* Added `Query::havingRaw()` method.
+* Added `Query::orHavingRaw()` method.
+* Added `Query::columns()` method.
+* Added `Query::countDistinct()` method.
 * Added support for [transaction savepoints](:base_url:/docs/5.0/databases-sql:basics#transactions:savepoints).
-* Added ```Collection::extend()``` method.
+* Added `Collection::extend()` method.
 * Added cluster support to the Redis client.
 * Added IPv6 support to the Redis client.
 * Added support for persistent connections to the Redis client.
 * Now possible to define verbatim template blocks.
 * Now possible to pass extra variables to included templates.
-* Custom cache stores can be added using the ```CacheManager::extend()``` method.
-* Custom encrypters can be added using the ```CryptoManager::extend()``` method.
+* Custom cache stores can be added using the `CacheManager::extend()` method.
+* Custom encrypters can be added using the `CryptoManager::extend()` method.
 * Added IPv4 and IPv6 utilities.
 * You can now set a subnet when setting the IP adresses of trusted proxies.
 * The character set will automatically be added to RSS and ATOM content-type headers.
 * Added support for [contextual](:base_url:/docs/5.0/getting-started:dependency-injection#contextual_injection) dependency injection.
 * You now have to whitelist the classes you want the framework to deserialize (cache and session stores).
-* Added ```FileSystem::hash()``` method.
-* Added ```FileSystem::hmac()``` method.
-* Added ```app.generate_key``` command that can be used to generate secure encryption keys.
+* Added `FileSystem::hash()` method.
+* Added `FileSystem::hmac()` method.
+* Added `app.generate_key` command that can be used to generate secure encryption keys.
 * Added unordered list CLI output [helper](:base_url:/docs/5.0/command-line:commands#output:helpers).
 * Added ordered list CLI output [helper](:base_url:/docs/5.0/command-line:commands#output:helpers).
-* Added ```Output::clear()``` [method](:base_url:/docs/5.0/command-line:commands#output:helpers).
+* Added `Output::clear()` [method](:base_url:/docs/5.0/command-line:commands#output:helpers).
 * Reactor will now suggest a task or option name if an invalid one is used.
 * Added support for [strict](:base_url:/docs/5.0/command-line:commands#basics:arguments-and-options) commands.
 * Added FireTrait that makes it easier to [call a command from within a command](:base_url:/docs/5.0/command-line:commands#calling_commands_from_commands).
 
 #### Changes
 
-* ```Query::null()``` has been renamed to ```Query::isNull()```.
-* ```Query::orNull()``` has been renamed to ```Query::orIsNull()```.
-* ```Query::notNull()``` has been renamed to ```Query::isNotNull()```.
-* ```Query::orNotNull()``` has been renamed to ```Query::orIsNotNull()```.
-* ```Query::all()``` now returns a [result set](:base_url:/docs/5.0/databases-sql:query-builder#fetching_data) instead of an array.
+* `Query::null()` has been renamed to `Query::isNull()`.
+* `Query::orNull()` has been renamed to `Query::orIsNull()`.
+* `Query::notNull()` has been renamed to `Query::isNotNull()`.
+* `Query::orNotNull()` has been renamed to `Query::orIsNotNull()`.
+* `Query::all()` now returns a [result set](:base_url:/docs/5.0/databases-sql:query-builder#fetching_data) instead of an array.
 * ORM read-only functionality is now handled using a trait.
-* The ```ORM::isReadOnly()``` method has been removed.
+* The `ORM::isReadOnly()` method has been removed.
 * ORM records will no longer be made read-only when using joins.
 * ORM values can now be [casted](:base_url:/5.0/databases-sql:orm#automatic_typecasting:scalars) to intergers using `int` instead of `integer`.
 * ORM values can now be [casted](:base_url:/5.0/databases-sql:orm#automatic_typecasting:scalars) to booleans using `bool` instead of `boolean`.
 * An exception will be thrown when trying to get a non-existing item from collection.
-* The ```HTML::registerTag()``` method has been removed. Use ```HTML::extend()``` instead.
+* The `HTML::registerTag()` method has been removed. Use `HTML::extend()` instead.
 * Routing [middleware](:base_url:/docs/5.0/routing-and-controllers:routing#route_middleware) replaces route filters.
-* The ```Routes::methods()``` method has been renamed to ```Routes::register()```.
-* The ```Route::setNamespace()``` method has been renamed to ```Route::namespace()```.
-* The ```Controller::beforeFilter()``` has been renamed to ```Controller::beforeAction()```.
-* The ```Controller::afterFilter()``` has been renamed to ```Controller::afterAction()```.
-* Custom view renderers must now be added using the ```ViewFactory::extend()``` method.
-* Removed the ```APC``` and ```XCache``` cache stores.
-* Removed the ```Response::file()``` method.
-* Removed the ```Response::stream()``` method.
-* Removed the ```Response::redirect()``` method .
-* Removed the ```Response::back()``` method.
-* Added a [ControllerHelperTrait](:base_url:/docs/5.0/routing-and-controllers:controllers#controller_helpers) with the following methods: ```fileResponse```, ```streamResponse```, ```redirectResponse```, ```jsonResponse``` and ```jsonpReponse```.
+* The `Routes::methods()` method has been renamed to `Routes::register()`.
+* The `Route::setNamespace()` method has been renamed to `Route::namespace()`.
+* The `Controller::beforeFilter()` has been renamed to `Controller::beforeAction()`.
+* The `Controller::afterFilter()` has been renamed to `Controller::afterAction()`.
+* Custom view renderers must now be added using the `ViewFactory::extend()` method.
+* Removed the `APC` and `XCache` cache stores.
+* Removed the `Response::file()` method.
+* Removed the `Response::stream()` method.
+* Removed the `Response::redirect()` method .
+* Removed the `Response::back()` method.
+* Added a [ControllerHelperTrait](:base_url:/docs/5.0/routing-and-controllers:controllers#controller_helpers) with the following methods: `fileResponse`, `streamResponse`, `redirectResponse`, `jsonResponse` and `jsonpReponse`.
 * Removed the MCRYPT encrypter.
-* Removed the ```Crypto::encryptAndSign()``` and ```Crypto::validateAndDecrypt()``` methods. All encrypted data is now signed and validated by default.
-* Renamed ```FileSystem::includeFile()``` to ```FileSystem::include()```.
-* Renamed ```FileSystem::requireFile()``` to ```FileSystem::require()```.
-* Renamed ```FileSystem::includeFileOnce()``` to ```FileSystem::includeOnce()```.
-* Renamed ```FileSystem::requireFileOnce()``` to ```FileSystem::requireOnce()```.
-* Renamed ```FileSystem::isDirectoryEmpty()``` to ```FileSystem::isEmpty()```.
-* Renamed ```FileSystem::exists()``` to ```FileSystem::has()```.
-* Renamed ```FileSystem::delete()``` to ```FileSystem::remove()```.
-* Renamed ```FileSystem::getContents()``` to ```FileSystem::get()```.
-* Renamed ```FileSystem::putContents()``` to ```FileSystem::put()```.
-* Renamed ```FileSystem::prependContents()``` to ```FileSystem::prepend()```.
-* Renamed ```FileSystem::appendContents()``` to ```FileSystem::append()```.
-* Renamed ```FileSystem::truncateContents()``` to ```FileSystem::truncate()```.
+* Removed the `Crypto::encryptAndSign()` and `Crypto::validateAndDecrypt()` methods. All encrypted data is now signed and validated by default.
+* Renamed `FileSystem::includeFile()` to `FileSystem::include()`.
+* Renamed `FileSystem::requireFile()` to `FileSystem::require()`.
+* Renamed `FileSystem::includeFileOnce()` to `FileSystem::includeOnce()`.
+* Renamed `FileSystem::requireFileOnce()` to `FileSystem::requireOnce()`.
+* Renamed `FileSystem::isDirectoryEmpty()` to `FileSystem::isEmpty()`.
+* Renamed `FileSystem::exists()` to `FileSystem::has()`.
+* Renamed `FileSystem::delete()` to `FileSystem::remove()`.
+* Renamed `FileSystem::getContents()` to `FileSystem::get()`.
+* Renamed `FileSystem::putContents()` to `FileSystem::put()`.
+* Renamed `FileSystem::prependContents()` to `FileSystem::prepend()`.
+* Renamed `FileSystem::appendContents()` to `FileSystem::append()`.
+* Renamed `FileSystem::truncateContents()` to `FileSystem::truncate()`.
 
 #### Improvements
 
@@ -2625,7 +2625,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* Fixed the docblock return type for ```CacheManager::instance()```.
+* Fixed the docblock return type for `CacheManager::instance()`.
 
 --------------------------------------------------------
 
@@ -2633,7 +2633,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Improvements
 
-* ```Container::call()``` now supports function calls in addition to closure and method calls.
+* `Container::call()` now supports function calls in addition to closure and method calls.
 
 --------------------------------------------------------
 
@@ -2641,7 +2641,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* ```URLBuilder::toRoute()``` will now allow falsy parameters (0, 0.0, '0').
+* `URLBuilder::toRoute()` will now allow falsy parameters (0, 0.0, '0').
 
 --------------------------------------------------------
 
@@ -2649,7 +2649,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* Fixed a leap year related bug in the ```Time``` class.
+* Fixed a leap year related bug in the `Time` class.
 
 #### Improvements
 
@@ -2689,8 +2689,8 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* The query builder can now generate working SQLite queries with an ```IN``` clause where the values come from a subquery.
-* The ```before``` and ```after``` validation filters will now work as expected.
+* The query builder can now generate working SQLite queries with an `IN` clause where the values come from a subquery.
+* The `before` and `after` validation filters will now work as expected.
 
 #### Improvements
 
@@ -2702,7 +2702,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* The ```before``` and ```after``` validation filters will now work as expected.
+* The `before` and `after` validation filters will now work as expected.
 
 --------------------------------------------------------
 
@@ -2711,7 +2711,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Improvements
 
-* Only include ```pages``` array in pagination data when ```max_page_links``` > 0.
+* Only include `pages` array in pagination data when `max_page_links` > 0.
 
 --------------------------------------------------------
 
@@ -2727,13 +2727,13 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* The progress bar will no longer fail when ```0``` is passed as the item count.
+* The progress bar will no longer fail when `0` is passed as the item count.
 
 #### Improvements
 
 * Better parameter binding for prepared statements.
 
-> This update requires you to change the data type of the ```users.banned``` and ```users.activated``` fields from ```SET``` to ```BOOL``` (or ```TINYINT(1)```).
+> This update requires you to change the data type of the `users.banned` and `users.activated` fields from `SET` to `BOOL` (or `TINYINT(1)`).
 
 --------------------------------------------------------
 
@@ -2741,7 +2741,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Changes
 
-* The ```Pagination::paginate()``` method is now public.
+* The `Pagination::paginate()` method is now public.
 
 --------------------------------------------------------
 
@@ -2766,22 +2766,22 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 #### New
 
 * Now possible to send multiple headers with the same field-name.
-* Added ```Request::getRoute()``` method.
-* Added ```Response::hasHeader()``` method.
-* Added ```Response::hasCookie()``` method.
-* Added ```Response::removeCookie()``` method.
-* Added ```Image::getHeight()``` method.
-* Added ```Image::getWidth()``` method.
-* Added ```Image::getDimensions()``` method.
+* Added `Request::getRoute()` method.
+* Added `Response::hasHeader()` method.
+* Added `Response::hasCookie()` method.
+* Added `Response::removeCookie()` method.
+* Added `Image::getHeight()` method.
+* Added `Image::getWidth()` method.
+* Added `Image::getDimensions()` method.
 * Added brute force throttling to the Gatekeeper library.
 * Added a command bus library [#138](https://github.com/mako-framework/framework/pull/138).
 * New and improved event handler.
 
 #### Changes
 
-* ```Str::slug()``` will now encode non-ascii characters as recommened by [RFC-3986](http://www.rfc-archive.org/getrfc.php?rfc=3986).
+* `Str::slug()` will now encode non-ascii characters as recommened by [RFC-3986](http://www.rfc-archive.org/getrfc.php?rfc=3986).
 * Minor changes in the application and package directory structures.
-* Added brute force throttling settings to the ```app/config/gatekeeper.php``` configuration file.
+* Added brute force throttling settings to the `app/config/gatekeeper.php` configuration file.
 * Added 3 new fields to the gatekeeper users table.
 
 #### Improvements
@@ -2797,7 +2797,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* Fixed bug in ```app.routes``` command.
+* Fixed bug in `app.routes` command.
 
 --------------------------------------------------------
 
@@ -2813,7 +2813,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Improvements
 
-* ```Query::column()``` and ```Query::first()``` will now generate a more optimized query.
+* `Query::column()` and `Query::first()` will now generate a more optimized query.
 
 --------------------------------------------------------
 
@@ -2829,8 +2829,8 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### New
 
-* Added ```Output::setFormatter()``` method.
-* Added ```Output::isMuted()``` method.
+* Added `Output::setFormatter()` method.
+* Added `Output::isMuted()` method.
 
 #### Bugfixes
 
@@ -2840,9 +2840,9 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 * Controllers no longer need to extend the Mako base controller.
 * Global reactor options are now sorted alphabetically.
-* You can now separate package booting into ```core```, ```web``` and ```cli```.
+* You can now separate package booting into `core`, `web` and `cli`.
 
-> This update requires a [small change](https://github.com/mako-framework/app/blob/master/app/config/application.php#L188) to the ```app/config/application.php``` configuration file.
+> This update requires a [small change](https://github.com/mako-framework/app/blob/master/app/config/application.php#L188) to the `app/config/application.php` configuration file.
 
 --------------------------------------------------------
 
@@ -2851,27 +2851,27 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 #### New
 
 * Brand new reactor command line tool.
-* Added optional ```$column``` parameter to the ```Query::column()``` method.
+* Added optional `$column` parameter to the `Query::column()` method.
 * Added Mako core class.
-* Added ```Password::needsRehash()``` method.
-* Added ```Request::isSafe()``` method.
-* Added ```Session::getToken()``` method.
-* Added ```Session::regenerateToken()``` method.
-* Added ```Session::validateToken()``` method.
-* Added ```token``` validation rule.
+* Added `Password::needsRehash()` method.
+* Added `Request::isSafe()` method.
+* Added `Session::getToken()` method.
+* Added `Session::regenerateToken()` method.
+* Added `Session::validateToken()` method.
+* Added `token` validation rule.
 * Gatekeeper will automatically rehash passwords if needed.
-* Added ```attribute```, ```css```, ```url``` and  ```js``` escaping filters.
+* Added `attribute`, `css`, `url` and  `js` escaping filters.
 * Escape filters are now also available in plain PHP views.
 
 #### Changes
 
-* Moved ```init.php``` file from the framework core to the application.
-* Removed the ```MAKO_VERSION``` constant (use ```Mako::VERSION``` instead).
-* Removed the ```Password::isLegacyHash()``` method.
-* Removed the ```$legacyCheck``` parameter from the ```Password::validate()``` method.
-* Renamed ```Session::generateToken()``` method to ```Session::generateOneTimeToken```.
-* Renamed ```Session::validateToken()``` method to ```Session::validateOneTimeToken```.
-* Renamed ```token``` validation rule to ```one_time_token```.
+* Moved `init.php` file from the framework core to the application.
+* Removed the `MAKO_VERSION` constant (use `Mako::VERSION` instead).
+* Removed the `Password::isLegacyHash()` method.
+* Removed the `$legacyCheck` parameter from the `Password::validate()` method.
+* Renamed `Session::generateToken()` method to `Session::generateOneTimeToken`.
+* Renamed `Session::validateToken()` method to `Session::validateOneTimeToken`.
+* Renamed `token` validation rule to `one_time_token`.
 
 > This release comes with a few minor breaking changes. Check out the migration guide [here](:base_url:/docs/4.4/getting-started:upgrading).
 
@@ -2905,24 +2905,24 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### New
 
-* Added ```ViewFactory::exists()``` method.
+* Added `ViewFactory::exists()` method.
 * Views are now cascading. This means that you can override package views in your application.
 * Language files are now cascading. This means that you can override package language files in your application.
 * Mako now includes default 403, 404, 405 error views that can easily be overriden.
 * The ORM will now also forward non-static calls to the query builder.
-* Added ```Connection::table()``` convenience method.
-* Added ```Container::call()```  method ([#116](https://github.com/mako-framework/framework/pull/116)).
-* Route actions are now executed by the ```Container::call()``` method ([#118](https://github.com/mako-framework/framework/pull/118)).
-* Route filters are now executed by the ```Container::call()``` method ([#119](https://github.com/mako-framework/framework/pull/119)).
+* Added `Connection::table()` convenience method.
+* Added `Container::call()`  method ([#116](https://github.com/mako-framework/framework/pull/116)).
+* Route actions are now executed by the `Container::call()` method ([#118](https://github.com/mako-framework/framework/pull/118)).
+* Route filters are now executed by the `Container::call()` method ([#119](https://github.com/mako-framework/framework/pull/119)).
 * Added a session null store.
 
 #### Changes
 
-* Moved all http exceptions to the ```mako\http\exceptions``` namespace.
-* Renamed the ```PageNotFoundException``` to ```NotFoundException```.
-* Controllers, Tasks and Migrations now use the ```ContainerAwareTrait``` trait by default.
-* The ```ORM::builder()``` method is now public.
-* The ```Route::constraints()``` method has been renamed to ```Route::when()```.
+* Moved all http exceptions to the `mako\http\exceptions` namespace.
+* Renamed the `PageNotFoundException` to `NotFoundException`.
+* Controllers, Tasks and Migrations now use the `ContainerAwareTrait` trait by default.
+* The `ORM::builder()` method is now public.
+* The `Route::constraints()` method has been renamed to `Route::when()`.
 
 > This release comes with a few minor breaking changes. Check out the migration guide [here](:base_url:/docs/4.3/getting-started:upgrading).
 
@@ -2948,25 +2948,25 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### New
 
-* Added ```Time::formatLocalized``` method.
-* Added ```TimeZone``` class.
+* Added `Time::formatLocalized` method.
+* Added `TimeZone` class.
 * Added a Stopwatch class ([#113](https://github.com/mako-framework/framework/pull/113)).
 * Added support for nested template extension.
 * Added optional migration descriptions.
-* Added ```render``` shortcut method to the view factory class.
+* Added `render` shortcut method to the view factory class.
 * It is now possible to configure Gatekeeper to identify users using their username instead of their email.
 
 #### Changes
 
-* The ```Time``` class has been moved to the to ```mako\chrono``` namespace.
-* The ```locale``` config option has been removed. You now have to set the appropriate locale for each language instead.
-* The ```ViewFactory::create``` method will now return an instance of ```mako\view\View``` instead of an implementation of ```mako\view\renderers\RendererInterface```.
-* Moved ```app/routes.php``` to ```app/routing/routes.php```.
-* Filters must now be defined in ```app/routing/filters.php```.
+* The `Time` class has been moved to the to `mako\chrono` namespace.
+* The `locale` config option has been removed. You now have to set the appropriate locale for each language instead.
+* The `ViewFactory::create` method will now return an instance of `mako\view\View` instead of an implementation of `mako\view\renderers\RendererInterface`.
+* Moved `app/routes.php` to `app/routing/routes.php`.
+* Filters must now be defined in `app/routing/filters.php`.
 * You can now use class filters in addition to closures.
-* The ```UrlBuilder::current``` method will now include the current query parameters by default.
+* The `UrlBuilder::current` method will now include the current query parameters by default.
 * Default Mcrypt encryption mode changed from ECB to CBC.
-* Removed the ```app/packages``` directory. Packages will now be installed in the packagist vendor directory.
+* Removed the `app/packages` directory. Packages will now be installed in the packagist vendor directory.
 * Removed the global helper functions. They have been replaced with a trait and a class (NamespacedFileLoaderTrait and ClassInspector).
 
 > This release comes with a few minor breaking changes. Check out the migration guide [here](:base_url:/docs/4.2/getting-started:upgrading).
@@ -3019,7 +3019,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 * Removed the the ORM::$dateTimeColumms property. Use the new typecast feature instead.
 * Selecting specific columns when using the ORM will no longer make the records read-only. Joining however, will do.
 
-> You must also add the ```language_cache``` key to your [application configuration](https://github.com/mako-framework/app/blob/master/app/config/application.php#L61) file.
+> You must also add the `language_cache` key to your [application configuration](https://github.com/mako-framework/app/blob/master/app/config/application.php#L61) file.
 
 --------------------------------------------------------
 
@@ -3076,7 +3076,7 @@ The major version bump is due to dropped support for PHP `7.0` and `7.1` and a s
 
 #### Bugfixes
 
-* Added ```mako\get_class_traits()``` helper function to improve detection of trait usage.
+* Added `mako\get_class_traits()` helper function to improve detection of trait usage.
 
 --------------------------------------------------------
 
@@ -3102,4 +3102,4 @@ Mako 4 also includes a bunch of new features. Here are some of them:
 
 [_Check out the documentation for the full list of changes_](:base_url:/docs/4.0).
 
-> Note that this is ```NOT``` a one step upgrade but the API changes have been kept to a minimum so upgrading a project from Mako 3.6.x shouldn't pose too many problems.
+> Note that this is `NOT` a one step upgrade but the API changes have been kept to a minimum so upgrading a project from Mako 3.6.x shouldn't pose too many problems.
