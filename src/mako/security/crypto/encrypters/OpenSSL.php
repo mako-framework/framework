@@ -36,7 +36,7 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 	public function __construct(
 		#[SensitiveParameter] protected string $key,
 		protected string $cipher = 'AES-256-CTR',
-		?int $keyDerivationIterations = null,
+		protected int $keyDerivationIterations = Encrypter::DEFAULT_DERIVATION_ITERATIONS,
 		protected ?int $tagLength = null
 	) {
 		// Get and validate iv size for the chosen cipher
@@ -68,7 +68,7 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 	{
 		$iv = openssl_random_pseudo_bytes($this->ivSize);
 
-		$key = $this->deriveKey($this->key, $iv, 32);
+		$key = $this->deriveKey($this->keyDerivationIterations, $this->key, $iv, 32);
 
 		// Encrypt the string and retrieve the authentication tag if applicable
 
@@ -128,7 +128,7 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 
 		$string = substr($string, $offset);
 
-		$key = $this->deriveKey($this->key, $iv, 32);
+		$key = $this->deriveKey($this->keyDerivationIterations, $this->key, $iv, 32);
 
 		// Decrypt the string and verify the authentication tag if applicable
 
