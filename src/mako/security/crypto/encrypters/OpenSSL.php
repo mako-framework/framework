@@ -17,6 +17,7 @@ use function openssl_cipher_iv_length;
 use function openssl_decrypt;
 use function openssl_encrypt;
 use function openssl_random_pseudo_bytes;
+use function strlen;
 use function substr;
 
 /**
@@ -35,15 +36,28 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 	public function __construct(
 		#[SensitiveParameter] protected string $key,
 		protected string $cipher = 'AES-256-CTR',
-		?int $keyDerivationIterations = null
+		?int $keyDerivationIterations = null,
+		protected ?int $tagLength = null
 	) {
-		$this->ivSize = openssl_cipher_iv_length($this->cipher);
+		// Get and validate iv size for the chosen cipher
 
-		if ($this->ivSize === false) {
+		$ivSize = openssl_cipher_iv_length($this->cipher);
+
+		if ($ivSize === false) {
 			throw new CryptoException('Failed to retrieve cipher iv length.');
 		}
 
+		$this->ivSize = $ivSize;
+
+		// Set the number of key derivation iterations
+
 		$this->keyDerivationIterations = $keyDerivationIterations;
+
+		// Ensure that tag length is positive if provided
+
+		if ($tagLength !== null && $tagLength < 1) {
+			throw new CryptoException('The tag length must be positive.');
+		}
 	}
 
 	/**
@@ -56,13 +70,32 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 
 		$key = $this->deriveKey($this->key, $iv, 32);
 
-		$encrypted = openssl_encrypt($string, $this->cipher, $key, iv: $iv);
+		// Encrypt the string and retrieve the authentication tag if applicable
+
+		$tag = null;
+
+		$encrypted = openssl_encrypt(
+			$string,
+			$this->cipher,
+			$key,
+			iv: $iv,
+			tag: $tag,
+			tag_length: $this->tagLength ?? 16
+		);
 
 		if ($encrypted === false) {
 			throw new CryptoException('Encryption failed.');
 		}
 
-		return base64_encode($iv . $encrypted);
+		// Ensure that the authentication tag matches the configured length
+
+		if (($tag === null ? null : strlen($tag)) !== $this->tagLength) {
+			throw new CryptoException('Unexpected authentication tag length.');
+		}
+
+		// Prepend the iv and optional authentication tag to the ciphertext
+
+		return base64_encode($iv . $tag . $encrypted);
 	}
 
 	/**
@@ -71,18 +104,40 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 	#[Override]
 	public function decrypt(#[SensitiveParameter] string $string): false|string
 	{
+		// Decode the payload and calculate the offset of the ciphertext
+
 		$string = base64_decode($string, true);
 
-		if ($string === false) {
+		$offset = $this->ivSize + ($this->tagLength ?? 0);
+
+		// Ensure that the payload is long enough to contain the iv and optional authentication tag
+
+		if ($string === false || strlen($string) < $offset) {
 			return false;
 		}
 
+		// Extract the iv and optional authentication tag from the payload
+
 		$iv = substr($string, 0, $this->ivSize);
 
-		$string = substr($string, $this->ivSize);
+		$tag = $this->tagLength === null
+			? null
+			: substr($string, $this->ivSize, $this->tagLength);
+
+		// Extract the ciphertext and derive the decryption key
+
+		$string = substr($string, $offset);
 
 		$key = $this->deriveKey($this->key, $iv, 32);
 
-		return openssl_decrypt($string, $this->cipher, $key, iv: $iv);
+		// Decrypt the string and verify the authentication tag if applicable
+
+		return openssl_decrypt(
+			$string,
+			$this->cipher,
+			$key,
+			iv: $iv,
+			tag: $tag
+		);
 	}
 }
