@@ -36,7 +36,7 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 	public function __construct(
 		#[SensitiveParameter] protected string $key,
 		protected string $cipher = 'AES-256-CTR',
-		protected int $keyDerivationIterations = Encrypter::DEFAULT_DERIVATION_ITERATIONS,
+		protected ?int $keyDerivationIterations = null,
 		protected ?int $tagLength = null
 	) {
 		// Get and validate iv size for the chosen cipher
@@ -48,10 +48,6 @@ class OpenSSL extends Encrypter implements EncrypterInterface
 		}
 
 		$this->ivSize = $ivSize;
-
-		// Set the number of key derivation iterations
-
-		$this->keyDerivationIterations = $keyDerivationIterations;
 
 		// Ensure that tag length is positive if provided
 
