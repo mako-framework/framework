@@ -9,26 +9,54 @@ namespace mako\security\crypto;
 
 use Deprecated;
 use mako\common\AdapterManager;
+use mako\security\crypto\encrypters\EncrypterInterface;
 use mako\security\crypto\encrypters\OpenSSL;
 use mako\security\crypto\exceptions\CryptoException;
 use mako\security\Key;
 use mako\security\signer\Signer;
 use Override;
+use SensitiveParameter;
 
 use function sprintf;
 
 /**
  * Crypto manager.
  *
- * @mixin \mako\security\crypto\Crypto
- * @method \mako\security\crypto\Crypto getInstance(?string $configuration = null)
+ * @extends AdapterManager<Crypto, EncrypterInterface>
  */
 class CryptoManager extends AdapterManager
 {
 	/**
+	 * Built-in encrypters.
+	 */
+	protected const array ADAPTERS = [
+		OpenSSL::class => 'openssl',
+	];
+
+	/**
+	 * Interface required for custom encrypters.
+	 */
+	protected const string ADAPTER_INTERFACE = EncrypterInterface::class;
+
+	/**
+	 * Returns the constructor parameters for a custom encrypter.
+	 */
+	#[Override]
+	protected function getAdapterParameters(#[SensitiveParameter] array $configuration): array
+	{
+		unset($configuration['library']);
+
+		if (isset($configuration['key'])) {
+			$configuration['key'] = Key::decode($configuration['key']);
+		}
+
+		return parent::getAdapterParameters($configuration);
+	}
+
+	/**
 	 * OpenSSL encrypter factory.
 	 */
-	protected function opensslFactory(array $configuration): OpenSSL
+	protected function opensslFactory(#[SensitiveParameter] array $configuration): OpenSSL
 	{
 		return new OpenSSL(
 			Key::decode($configuration['key']),
@@ -39,7 +67,7 @@ class CryptoManager extends AdapterManager
 	}
 
 	/**
-	 * Returns a crypto instance.
+	 * {@inheritDoc}
 	 */
 	#[Override]
 	protected function instantiate(string $configuration): Crypto
@@ -50,7 +78,10 @@ class CryptoManager extends AdapterManager
 
 		$configuration = $this->configurations[$configuration];
 
-		return new Crypto($this->factory($configuration['library'], $configuration), $this->container->get(Signer::class));
+		return new Crypto(
+			$this->factory($configuration['library'], $configuration),
+			$this->container->get(Signer::class)
+		);
 	}
 
 	/**

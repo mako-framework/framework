@@ -1,3 +1,15 @@
+### 13.1.0 <small>(2027-??-??)</small>
+
+#### New
+
+* Added support for specifying fully qualified class names when configuring cache stores and encrypters, allowing custom implementations to be used without registering an extension.
+
+#### Deprecations
+
+* Deprecated `AdapterManager::extend()` in favour of configuring custom cache stores and encrypters using fully qualified class names. The method will be removed in Mako 14.
+
+--------------------------------------------------------
+
 ### 13.0.1 <small>(2026-12-29)</small>
 
 #### New

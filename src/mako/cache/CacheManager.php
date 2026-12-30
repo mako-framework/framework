@@ -24,14 +24,14 @@ use mako\file\FileSystem;
 use mako\redis\ConnectionManager as RedisConnectionManager;
 use mako\syringe\Container;
 use Override;
+use SensitiveParameter;
 
 use function sprintf;
 
 /**
  * Cache manager.
  *
- * @mixin \mako\cache\stores\StoreInterface
- * @method \mako\cache\stores\StoreInterface getInstance($configuration = null)
+ * @extends AdapterManager<StoreInterface>
  */
 class CacheManager extends AdapterManager
 {
@@ -41,11 +41,30 @@ class CacheManager extends AdapterManager
 	protected const string DEFAULT_PREFIX = 'mako:cache:';
 
 	/**
+	 * Built-in cache stores.
+	 */
+	protected const array ADAPTERS = [
+		APCu::class      => 'apcu',
+		Database::class  => 'database',
+		File::class      => 'file',
+		Memcache::class  => 'memcache',
+		Memcached::class => 'memcached',
+		Memory::class    => 'memory',
+		NullStore::class => 'null',
+		Redis::class     => 'redis',
+	];
+
+	/**
+	 * Interface required for custom cache stores.
+	 */
+	protected const string ADAPTER_INTERFACE = StoreInterface::class;
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct(
 		string $default,
-		array $configurations,
+		#[SensitiveParameter] array $configurations,
 		Container $container,
 		protected array|bool $classWhitelist = false
 	) {
@@ -53,7 +72,23 @@ class CacheManager extends AdapterManager
 	}
 
 	/**
-	 * APCU store factory.
+	 * Returns the constructor parameters for a custom cache store.
+	 */
+	#[Override]
+	protected function getAdapterParameters(#[SensitiveParameter] array $configuration): array
+	{
+		unset($configuration['type']);
+
+		$parameters = parent::getAdapterParameters($configuration);
+
+		$parameters['prefix'] ??= static::DEFAULT_PREFIX;
+		$parameters['classWhitelist'] = $this->classWhitelist;
+
+		return $parameters;
+	}
+
+	/**
+	 * APCu store factory.
 	 */
 	protected function apcuFactory(array $configuration): APCu
 	{
@@ -66,7 +101,11 @@ class CacheManager extends AdapterManager
 	 */
 	protected function fileFactory(array $configuration): File
 	{
-		return (new File($this->container->get(FileSystem::class), $configuration['path'], $this->classWhitelist))
+		return (new File(
+			$this->container->get(FileSystem::class),
+			$configuration['path'],
+			$this->classWhitelist
+		))
 		->setPrefix($configuration['prefix'] ?? static::DEFAULT_PREFIX);
 	}
 
@@ -75,7 +114,11 @@ class CacheManager extends AdapterManager
 	 */
 	protected function databaseFactory(array $configuration): Database
 	{
-		return (new Database($this->container->get(DatabaseConnectionManager::class)->getConnection($configuration['configuration']), $configuration['table'], $this->classWhitelist))
+		return (new Database(
+			$this->container->get(DatabaseConnectionManager::class)->getConnection($configuration['configuration']),
+			$configuration['table'],
+			$this->classWhitelist
+		))
 		->setPrefix($configuration['prefix'] ?? static::DEFAULT_PREFIX);
 	}
 
@@ -84,7 +127,11 @@ class CacheManager extends AdapterManager
 	 */
 	protected function memcacheFactory(array $configuration): Memcache
 	{
-		return (new Memcache($configuration['servers'], $configuration['timeout'], $configuration['compress_data']))
+		return (new Memcache(
+			$configuration['servers'],
+			$configuration['timeout'],
+			$configuration['compress_data']
+		))
 		->setPrefix($configuration['prefix'] ?? static::DEFAULT_PREFIX);
 	}
 
@@ -93,7 +140,11 @@ class CacheManager extends AdapterManager
 	 */
 	protected function memcachedFactory(array $configuration): Memcached
 	{
-		return (new Memcached($configuration['servers'], $configuration['timeout'], $configuration['compress_data']))
+		return (new Memcached(
+			$configuration['servers'],
+			$configuration['timeout'],
+			$configuration['compress_data']
+		))
 		->setPrefix($configuration['prefix'] ?? static::DEFAULT_PREFIX);
 	}
 
@@ -111,7 +162,10 @@ class CacheManager extends AdapterManager
 	 */
 	protected function redisFactory(array $configuration): Redis
 	{
-		return (new Redis($this->container->get(RedisConnectionManager::class)->getConnection($configuration['configuration']), $this->classWhitelist))
+		return (new Redis(
+			$this->container->get(RedisConnectionManager::class)->getConnection($configuration['configuration']),
+			$this->classWhitelist
+		))
 		->setPrefix($configuration['prefix'] ?? static::DEFAULT_PREFIX);
 	}
 
