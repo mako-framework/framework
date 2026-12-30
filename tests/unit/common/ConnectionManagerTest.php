@@ -35,7 +35,7 @@ class Connection
 
 class ConnectionManager extends ConnectionManagerAbstract
 {
-	public function connect(string $connection): mixed
+	public function connect(string $connection): object
 	{
 		return new Connection($connection);
 	}
