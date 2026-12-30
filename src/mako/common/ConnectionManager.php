@@ -14,6 +14,10 @@ use function method_exists;
 
 /**
  * Connection manager.
+ *
+ * @template TConnection of object = object
+ *
+ * @mixin TConnection
  */
 abstract class ConnectionManager
 {
@@ -23,18 +27,24 @@ abstract class ConnectionManager
 
 	/**
 	 * Connections.
+	 *
+	 * @var array<string, TConnection>
 	 */
 	protected array $connections = [];
 
 	/**
 	 * Connects to the chosen configuration and returns the connection.
+	 *
+	 * @return TConnection
 	 */
-	abstract protected function connect(string $connection): mixed;
+	abstract protected function connect(string $connection): object;
 
 	/**
 	 * Returns the chosen connection.
+	 *
+	 * @return TConnection
 	 */
-	public function getConnection(?string $connection = null): mixed
+	public function getConnection(?string $connection = null): object
 	{
 		$connection ??= $this->default;
 
@@ -47,6 +57,8 @@ abstract class ConnectionManager
 
 	/**
 	 * Returns all open connections.
+	 *
+	 * @return array<string, TConnection>
 	 */
 	public function getOpenConnections(): array
 	{
@@ -84,6 +96,10 @@ abstract class ConnectionManager
 
 	/**
 	 * Executes the passed closure using the chosen connection before closing it.
+	 *
+	 * @template TReturn
+	 * @param  (Closure(TConnection): TReturn) $closure
+	 * @return TReturn
 	 */
 	public function executeAndClose(Closure $closure, ?string $connection = null): mixed
 	{

@@ -16,10 +16,7 @@ use function sprintf;
 /**
  * Redis connection manager.
  *
- * @mixin \mako\redis\Redis
- * @method \mako\redis\Redis   connection($connection = null)
- * @method \mako\redis\Redis   getConnection($connection = null)
- * @method \mako\redis\Redis[] getOpenConnections()
+ * @extends BaseConnectionManager<Redis>
  */
 class ConnectionManager extends BaseConnectionManager
 {

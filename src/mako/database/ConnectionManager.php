@@ -37,10 +37,7 @@ use function str_replace;
 /**
  * Database connection manager.
  *
- * @mixin \mako\database\connections\Connection
- * @method \mako\database\connections\Connection   connection($connection = null)
- * @method \mako\database\connections\Connection   getConnection($connection = null)
- * @method \mako\database\connections\Connection[] getOpenConnections()
+ * @extends BaseConnectionManager<Connection>
  */
 class ConnectionManager extends BaseConnectionManager
 {
@@ -54,6 +51,8 @@ class ConnectionManager extends BaseConnectionManager
 
 	/**
 	 * Connections.
+	 *
+	 * @var array<string, class-string<Connection>>
 	 */
 	protected array $connectionClasses = [
 		'firebird' => FirebirdConnection::class,
@@ -101,6 +100,8 @@ class ConnectionManager extends BaseConnectionManager
 
 	/**
 	 * Returns the connection class.
+	 *
+	 * @return class-string<Connection>
 	 */
 	protected function getConnectionClass(string $driver): string
 	{
@@ -133,6 +134,8 @@ class ConnectionManager extends BaseConnectionManager
 
 	/**
 	 * Sets a connection class.
+	 *
+	 * @param class-string<Connection> $class
 	 */
 	public function setConnectionClass(string $driver, string $class): void
 	{
@@ -165,6 +168,7 @@ class ConnectionManager extends BaseConnectionManager
 			throw new DatabaseException(sprintf('[ %s ] has not been defined in the database configuration.', $connectionName));
 		}
 
+		/** @var array<string, mixed> $config */
 		$config = $this->configurations[$connectionName];
 
 		$driver = $this->normalizeDriverName(explode(':', $config['dsn'], 2)[0]);
