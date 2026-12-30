@@ -32,6 +32,7 @@ use function sprintf;
  * Cache manager.
  *
  * @extends AdapterManager<StoreInterface>
+ * @mixin StoreInterface
  */
 class CacheManager extends AdapterManager
 {

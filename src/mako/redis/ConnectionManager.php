@@ -17,6 +17,7 @@ use function sprintf;
  * Redis connection manager.
  *
  * @extends BaseConnectionManager<Redis>
+ * @mixin Redis
  */
 class ConnectionManager extends BaseConnectionManager
 {

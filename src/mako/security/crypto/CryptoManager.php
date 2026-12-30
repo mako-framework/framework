@@ -23,6 +23,7 @@ use function sprintf;
  * Crypto manager.
  *
  * @extends AdapterManager<Crypto, EncrypterInterface>
+ * @mixin Crypto
  */
 class CryptoManager extends AdapterManager
 {

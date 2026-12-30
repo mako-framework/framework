@@ -38,6 +38,7 @@ use function str_replace;
  * Database connection manager.
  *
  * @extends BaseConnectionManager<Connection>
+ * @mixin Connection
  */
 class ConnectionManager extends BaseConnectionManager
 {
