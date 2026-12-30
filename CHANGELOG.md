@@ -7,11 +7,13 @@
 
 #### Deprecations
 
-* Deprecated `AdapterManager::extend()` in favour of configuring custom cache stores and encrypters using fully qualified class names. The method will be removed in Mako 14.
+* Deprecated `AdapterManager::extend()` in favour of configuring custom cache stores and encrypters using fully qualified class names.
 
 #### Improvements
 
 * Improved type inference, IDE autocompletion and code navigation for `AdapterManager`, `ConnectionManager` and their implementations.
+
+> All deprecated features will be removed in Mako 14.0.
 
 --------------------------------------------------------
 
