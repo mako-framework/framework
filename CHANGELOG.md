@@ -3,6 +3,7 @@
 #### New
 
 * Added support for specifying fully qualified class names when configuring cache stores and encrypters, allowing custom implementations to be used without registering an extension.
+* The development error handler now allows you to copy stack traces as plain text.
 
 #### Deprecations
 
