@@ -29,7 +29,6 @@ use Symfony\Component\VarDumper\Dumper\HtmlDumper;
 use Tempest\Highlight\Highlighter;
 use Throwable;
 
-use function abs;
 use function count;
 use function fclose;
 use function feof;
@@ -166,46 +165,62 @@ class DevelopmentHandler extends Handler implements HandlerInterface, ProvidesEx
 	{
 		$stackTrace = $exception->getTrace();
 
-		$frameCount = count($stackTrace);
+		$appPath = $this->app->getPath();
 
-		$enhancedStackTrace = [];
+		$file = $exception->getFile();
+		$line = $exception->getLine();
 
-		$foundAppFrame = false;
+		$isAppError = str_starts_with($file, $appPath);
 
-		foreach ($stackTrace as $key => $frame) {
-			$key = abs($key - $frameCount);
+		// Get the callable where the exception originated.
 
-			$enhancedStackTrace[$key] = $frame;
+		$origin = $stackTrace[0] ?? ['class' => $exception::class];
 
-			$enhancedStackTrace[$key]['is_error'] = $enhancedStackTrace[$key]['is_app'] = $enhancedStackTrace[$key]['is_internal'] = $enhancedStackTrace[$key]['open'] = false;
+		// The error frame should always be open.
 
-			if (!isset($frame['file'])) {
-				$enhancedStackTrace[$key]['is_internal'] = true;
+		$enhancedStackTrace = [
+			'-' => [
+				'class'       => $origin['class'] ?? '',
+				'type'        => $origin['type'] ?? '',
+				'function'    => $origin['function'] ?? null,
+				'file'        => $file,
+				'line'        => $line,
+				'is_error'    => true,
+				'is_app'      => $isAppError,
+				'is_internal' => false,
+				'open'        => true,
+				'code'        => $this->getSourceCode($file, $line),
+			],
+		];
 
-				continue;
+		// Only open an additional application frame if the error
+		// originated outside the application.
+
+		$foundAppFrame = $isAppError;
+
+		$frameNumber = count($stackTrace);
+
+		foreach ($stackTrace as $frame) {
+			$frame['is_error'] = false;
+			$frame['is_internal'] = !isset($frame['file']);
+			$frame['is_app'] = false;
+			$frame['open'] = false;
+
+			if (!$frame['is_internal']) {
+				$frame['code'] = $this->getSourceCode($frame['file'], $frame['line']);
+
+				$frame['is_app'] = str_starts_with($frame['file'], $appPath);
+
+				if (!$foundAppFrame && $frame['is_app']) {
+					$frame['open'] = true;
+					$foundAppFrame = true;
+				}
 			}
 
-			$enhancedStackTrace[$key]['code'] = $this->getSourceCode($frame['file'], $frame['line']);
-
-			$enhancedStackTrace[$key]['is_app'] = str_starts_with($frame['file'], $this->app->getPath());
-
-			if ($foundAppFrame === false && $enhancedStackTrace[$key]['is_app'] === true) {
-				$enhancedStackTrace[$key]['open'] = $foundAppFrame = true;
-			}
+			$enhancedStackTrace[$frameNumber--] = $frame;
 		}
 
-		return [
-			'-' => [
-				'class'       => $exception::class,
-				'file'        => $exception->getFile(),
-				'line'        => $exception->getLine(),
-				'is_error'    => true,
-				'is_app'      => false,
-				'is_internal' => false,
-				'open'        => $foundAppFrame === false,
-				'code'        => $this->getSourceCode($exception->getFile(), $exception->getLine()),
-			],
-		] + $enhancedStackTrace;
+		return $enhancedStackTrace;
 	}
 
 	/**

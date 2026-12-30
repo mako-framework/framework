@@ -524,7 +524,15 @@
 									</span>
 									<span class="number">{{$key}}</span>
 									<span class="type {{$frame['is_error'] ? 'error' : ($frame['is_internal'] ? 'internal' : ($frame['is_app'] ? 'app' : 'vendor'))}}">{{$frame['is_error'] ? 'Error' : ($frame['is_internal'] ? 'Internal' : ($frame['is_app'] ? 'App' : 'Vendor'))}}</span>
-									<span class="title">{{$frame['class'], default: ''}}{{$frame['type'], default: ''}}{% if(isset($frame['function'])) %}<span class="function">{{$frame['function']}}()</span>{% endif %}</span>
+									<span class="title">
+    {% if(!$frame['is_internal']) %}
+        <span title="{{$frame['file']}}">
+            {{basename($frame['file'])}}:{{$frame['line']}}
+        </span>
+        {{$frame['is_error'] ? '—' : '→'}}
+    {% endif %}
+    {{$frame['class'], default: ''}}{{$frame['type'], default: ''}}{% if(isset($frame['function'])) %}<span class="function">{{$frame['function']}}()</span>{% endif %}
+</span>
 								</div>
 								<div class="details" data-open="{{$frame['open'] ? 'true' : 'false'}}">
 									{% if($frame['is_internal']) %}
