@@ -20,6 +20,7 @@ use mako\file\FileSystem;
 use mako\http\Request;
 use mako\http\Response;
 use mako\http\traits\ContentNegotiationTrait;
+use mako\Mako;
 use mako\view\renderers\Template;
 use mako\view\ViewFactory;
 use Override;
@@ -36,6 +37,7 @@ use function fgets;
 use function fopen;
 use function function_exists;
 use function get_loaded_extensions;
+use function implode;
 use function is_readable;
 use function json_encode;
 use function natcasesort;
@@ -228,21 +230,24 @@ class DevelopmentHandler extends Handler implements HandlerInterface, ProvidesEx
 	 */
 	protected function getEnhancedStackTraces(Throwable $exception): array
 	{
-		$i = 0;
 		$exceptions = [];
 
-		$exceptions[$i] = [
-			'name'   => "{$i} - " . $exception::class,
-			'frames' => $this->getEnhancedStackTrace($exception),
-		];
+		do {
+			$message = $exception->getMessage();
 
-		while (($exception = $exception->getPrevious()) !== null) {
-
-			$exceptions[++$i] = [
-				'name'   => "{$i} - " . $exception::class,
+			$exceptions[] = [
+				'name'   => $exception::class,
 				'frames' => $this->getEnhancedStackTrace($exception),
+				'text'   => implode("\n", [
+					$this->getExceptionType($exception) . ($message === '' ? '' : ": {$message}"),
+					"{$exception->getFile()}:{$exception->getLine()}",
+					'Mako ' . Mako::VERSION . ' | PHP ' . PHP_VERSION,
+					'',
+					$exception->getTraceAsString(),
+				]),
 			];
 		}
+		while (($exception = $exception->getPrevious()) !== null);
 
 		return $exceptions;
 	}

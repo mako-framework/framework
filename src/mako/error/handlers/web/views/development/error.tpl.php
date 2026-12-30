@@ -44,6 +44,32 @@
 				padding: .5rem;
 				font-size: 1rem;
 			}
+			#stack-trace fieldset {
+				display: flex;
+				flex-wrap: wrap;
+				gap: .5rem;
+				min-width: 0;
+			}
+
+			#select-trace {
+				flex: 1 1 16rem;
+				min-width: 0;
+			}
+
+			#copy-trace {
+				flex: 0 0 10rem;
+				background-color: #123;
+				color: #FFF;
+				border: none;
+				border-radius: 4px;
+				padding: .5rem;
+				font: inherit;
+				cursor: pointer;
+			}
+
+			#copy-trace:hover {
+				background-color: #234;
+			}
 			.center {
 				text-align: center;
 			}
@@ -507,15 +533,20 @@
 				<fieldset>
 					<legend>Viewing stack trace for</legend>
 					<select id="select-trace">
-						{% foreach($traces as $trace) %}
-						<option value="trace-{{str_replace(' ', '-', $trace['name'])}}">{{$trace['name']}}</option>
+						{% foreach($traces as $index => $trace) %}
+							<option value="trace-{{$index}}" data-trace="{{$trace['text']}}">
+								{{$index}} - {{$trace['name']}}
+							</option>
 						{% endforeach %}
 					</select>
+					<button type="button" id="copy-trace" aria-live="polite" hidden>
+						Copy stack trace
+					</button>
 				</fieldset>
 				<br>
 				<br>
-				{% foreach($traces as $key => $trace) %}
-					<div id="trace-{{str_replace(' ', '-', $trace['name'])}}" class="details" data-open="{{$key === 0 ? 'true' : 'false'}}">
+				{% foreach($traces as $index => $trace) %}
+					<div id="trace-{{$index}}" class="details" data-open="{{$index === 0 ? 'true' : 'false'}}">
 						{% foreach($trace['frames'] as $key => $frame) %}
 							<div class="frame{% if($frame['is_error']) %} error{% endif %}">
 								<div class="title">
@@ -721,6 +752,34 @@
 
 					document.getElementById(this.value).style.display = 'block';
 				});
+
+				if (navigator.clipboard?.writeText) {
+					const button = document.getElementById('copy-trace');
+					const select = document.getElementById('select-trace');
+
+					let timer;
+
+					const reset = () => button.textContent = 'Copy stack trace';
+
+					button.hidden = false;
+
+					select.addEventListener('change', reset);
+
+					button.addEventListener('click', async () => {
+						const option = select.selectedOptions[0];
+
+						const status = await navigator.clipboard.writeText(option.dataset.trace)
+							.then(() => 'Copied', () => 'Copy failed');
+
+						if (option.selected) {
+							clearTimeout(timer);
+
+							button.textContent = status;
+
+							timer = setTimeout(reset, 1500);
+						}
+					});
+				}
 			});
 		</script>
 	</body>
