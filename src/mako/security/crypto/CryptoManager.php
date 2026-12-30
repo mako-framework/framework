@@ -7,6 +7,7 @@
 
 namespace mako\security\crypto;
 
+use Deprecated;
 use mako\common\AdapterManager;
 use mako\security\crypto\encrypters\OpenSSL;
 use mako\security\crypto\exceptions\CryptoException;
@@ -55,6 +56,7 @@ class CryptoManager extends AdapterManager
 	/**
 	 * Returns an instance of the chosen encrypter. Alias of CryptoManager::getInstance().
 	 */
+	#[Deprecated('use the "getInstance" method instead', since: 'Mako 13.0.0')]
 	public function getCrypto(?string $configuration = null): Crypto
 	{
 		return $this->getInstance($configuration);

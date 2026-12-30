@@ -7,6 +7,7 @@
 
 namespace mako\cache;
 
+use Deprecated;
 use mako\cache\exceptions\CacheException;
 use mako\cache\stores\APCu;
 use mako\cache\stores\Database;
@@ -141,6 +142,7 @@ class CacheManager extends AdapterManager
 	/**
 	 * Returns an instance of the chosen cache store. Alias of CacheManager::getInstance().
 	 */
+	#[Deprecated('use the "getInstance" method instead', since: 'Mako 13.0.0')]
 	public function getStore(?string $configuration = null): StoreInterface
 	{
 		return $this->getInstance($configuration);
