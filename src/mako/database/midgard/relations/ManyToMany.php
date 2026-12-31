@@ -35,6 +35,11 @@ use function str_contains;
 class ManyToMany extends Relation
 {
 	/**
+	 * Keep the junction foreign key separate from the related model's columns.
+	 */
+	protected const string FOREIGN_KEY_ALIAS = '__mako_foreign_key';
+
+	/**
 	 * Junction columns to include in the result.
 	 */
 	protected array $alongWith = [];
@@ -67,7 +72,7 @@ class ManyToMany extends Relation
 			return [...parent::getColumns(), ...$this->alongWith];
 		}
 
-		return [...parent::getColumns(), ...$this->alongWith, "{$this->getJunctionTable()}.{$this->getForeignKey()}"];
+		return [...parent::getColumns(), ...$this->alongWith, "{$this->getJunctionTable()}.{$this->getForeignKey()} AS " . static::FOREIGN_KEY_ALIAS];
 	}
 
 	/**
@@ -189,12 +194,10 @@ class ManyToMany extends Relation
 			$criteria($this);
 		}
 
-		$foreignKey = $this->getForeignKey();
-
 		foreach ($this->eagerLoadChunked($this->keys($results)) as $related) {
-			$grouped[$related->getRawColumnValue($foreignKey)][] = $related;
+			$grouped[$related->getRawColumnValue(static::FOREIGN_KEY_ALIAS)][] = $related;
 
-			unset($related->{$foreignKey}); // Unset as it's not a part of the record
+			unset($related->{static::FOREIGN_KEY_ALIAS});
 		}
 
 		foreach ($results as $result) {

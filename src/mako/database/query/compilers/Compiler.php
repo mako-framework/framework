@@ -779,22 +779,31 @@ class Compiler
 	 */
 	public function select(): array
 	{
-		$sql = $this->query->getPrefix()
-		. $this->setOperations($this->query->getSetOperations())
-		. $this->commonTableExpressions($this->query->getCommonTableExpressions())
-		. ($this->query->isDistinct() ? 'SELECT DISTINCT ' : 'SELECT ')
-		. $this->columns($this->query->getColumns(), true)
-		. $this->from($this->query->getTable())
-		. $this->joins($this->query->getJoins())
-		. $this->wheres($this->query->getWheres())
-		. $this->groupings($this->query->getGroupings())
-		. $this->havings($this->query->getHavings())
-		. $this->orderings($this->query->getOrderings())
-		. $this->limit($this->query->getLimit())
-		. $this->offset($this->query->getOffset())
-		. $this->lock($this->query->getLock());
+		// Restore pre-bound aggregate parameters so repeated SELECTs don't accumulate bindings.
 
-		return ['sql' => $sql, 'params' => $this->params];
+		$params = $this->params;
+
+		try {
+			$sql = $this->query->getPrefix()
+			. $this->setOperations($this->query->getSetOperations())
+			. $this->commonTableExpressions($this->query->getCommonTableExpressions())
+			. ($this->query->isDistinct() ? 'SELECT DISTINCT ' : 'SELECT ')
+			. $this->columns($this->query->getColumns(), true)
+			. $this->from($this->query->getTable())
+			. $this->joins($this->query->getJoins())
+			. $this->wheres($this->query->getWheres())
+			. $this->groupings($this->query->getGroupings())
+			. $this->havings($this->query->getHavings())
+			. $this->orderings($this->query->getOrderings())
+			. $this->limit($this->query->getLimit())
+			. $this->offset($this->query->getOffset())
+			. $this->lock($this->query->getLock());
+
+			return ['sql' => $sql, 'params' => $this->params];
+		}
+		finally {
+			$this->params = $params;
+		}
 	}
 
 	/**
