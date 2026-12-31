@@ -89,6 +89,19 @@ class WithCountOfTest extends ORMTestCase
 	/**
 	 *
 	 */
+	public function testReusingConstrainedRelationCounts(): void
+	{
+		$query = (new WithCountOfUser)->withCountOf(['articles as recent' => function ($query): void {
+			$query->where('articles.id', '>', 1);
+		}])->ascending('id');
+
+		$this->assertSame([1, 1, 0], $query->all()->pluck('recent'));
+		$this->assertSame([1, 1, 0], $query->all()->pluck('recent'));
+	}
+
+	/**
+	 *
+	 */
 	public function testMultipleWithCountOfWithAggregate(): void
 	{
 		(new WithCountOfUser)->withCountOf('articles')->count();

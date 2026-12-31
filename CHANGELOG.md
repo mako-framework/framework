@@ -17,6 +17,15 @@
 
 --------------------------------------------------------
 
+### 13.0.2 <small>(2026-12-31)</small>
+
+#### Bugfixes
+
+* Fixed an issue where repeated compilation of SELECT queries could cause bound parameters to accumulate, affecting withCountOf() when eager loading relations in chunks.
+* Fixed an issue where eager loading ManyToMany relations could discard a column on the related model if it shared its name with the junction table's foreign key.
+
+--------------------------------------------------------
+
 ### 13.0.1 <small>(2026-12-29)</small>
 
 #### New

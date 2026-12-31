@@ -249,7 +249,42 @@ class ManyToManyTest extends ORMTestCase
 
 		$this->assertEquals('SELECT * FROM "users" ORDER BY "id" ASC', $this->connectionManager->getConnection('sqlite')->getLog()[0]['query']);
 
-		$this->assertEquals('SELECT "groups".*, "groups_users"."user_id" FROM "groups" INNER JOIN "groups_users" ON "groups_users"."group_id" = "groups"."id" WHERE "groups_users"."user_id" IN (1, 2, 3)', $this->connectionManager->getConnection('sqlite')->getLog()[1]['query']);
+		$this->assertEquals('SELECT "groups".*, "groups_users"."user_id" AS "__mako_foreign_key" FROM "groups" INNER JOIN "groups_users" ON "groups_users"."group_id" = "groups"."id" WHERE "groups_users"."user_id" IN (1, 2, 3)', $this->connectionManager->getConnection('sqlite')->getLog()[1]['query']);
+	}
+
+	/**
+	 *
+	 */
+	public function testEagerLoadingPreservesColumnsNamedAfterTheJunctionForeignKey(): void
+	{
+		$connection = $this->connectionManager->getConnection();
+		$pdo = $connection->getPDO();
+
+		$pdo->exec('ALTER TABLE "groups" ADD COLUMN "user_id" INTEGER');
+		$pdo->exec('UPDATE "groups" SET "user_id" = CASE WHEN "id" = 1 THEN 2 ELSE 1 END');
+
+		$users = (new ManyToManyUser)->including(['groups' => function ($query): void {
+			$query->alongWith(['extra as additional'])->ascending('groups.id');
+		}])->ascending('id')->all();
+
+		$this->assertSame([1, 2], $users[0]->groups->pluck('id'));
+		$this->assertSame([2], $users[1]->groups->pluck('id'));
+		$this->assertSame(['id' => 1, 'name' => 'admin', 'user_id' => 2, 'additional' => 'foobar'], $users[0]->groups[0]->getRawColumnValues());
+		$this->assertSame(1, $users[1]->groups[0]->user_id);
+		$this->assertCount(2, $connection->getLog());
+	}
+
+	/**
+	 *
+	 */
+	public function testEagerLoadingPreservesExplicitJunctionAliases(): void
+	{
+		$users = (new ManyToManyUser)->including(['groups' => function ($query): void {
+			$query->alongWith(['extra as user_id'])->ascending('groups.id');
+		}])->ascending('id')->all();
+
+		$this->assertSame(['id' => 1, 'name' => 'admin', 'user_id' => 'foobar'], $users[0]->groups[0]->getRawColumnValues());
+		$this->assertSame([2], $users[1]->groups->pluck('id'));
 	}
 
 	/**
@@ -271,7 +306,7 @@ class ManyToManyTest extends ORMTestCase
 
 		$this->assertEquals('SELECT * FROM "users" ORDER BY "id" ASC', $this->connectionManager->getConnection('sqlite')->getLog()[0]['query']);
 
-		$this->assertEquals('SELECT "groups".*, "groups_users"."user_id" FROM "groups" INNER JOIN "groups_users" ON "groups_users"."group_id" = "groups"."id" WHERE "name" = \'does not exist\' AND "groups_users"."user_id" IN (1, 2, 3)', $this->connectionManager->getConnection('sqlite')->getLog()[1]['query']);
+		$this->assertEquals('SELECT "groups".*, "groups_users"."user_id" AS "__mako_foreign_key" FROM "groups" INNER JOIN "groups_users" ON "groups_users"."group_id" = "groups"."id" WHERE "name" = \'does not exist\' AND "groups_users"."user_id" IN (1, 2, 3)', $this->connectionManager->getConnection('sqlite')->getLog()[1]['query']);
 	}
 
 	/**

@@ -89,6 +89,28 @@ class NestedEagerLoadingTest extends ORMTestCase
 	/**
 	 *
 	 */
+	public function testConstrainedRelationCountsAcrossEagerLoadingChunks(): void
+	{
+		$connection = $this->connectionManager->getConnection();
+		$pdo = $connection->getPDO();
+
+		$pdo->exec("WITH RECURSIVE ids(id) AS (SELECT 4 UNION ALL SELECT id + 1 FROM ids WHERE id < 901) INSERT INTO users SELECT id, '', '', '' FROM ids");
+		$pdo->exec('UPDATE articles SET user_id = 901 WHERE id = 3');
+
+		$users = (new NestedEagerLoadingUser)->including(['articles' => function ($query): void {
+			$query->withCountOf(['comments' => function ($query): void {
+				$query->where('user_id', '>', 1);
+			}])->ascending('id');
+		}])->ascending('id')->all();
+
+		$this->assertSame([1, 0], $users[0]->articles->pluck('comments_count'));
+		$this->assertSame([1], $users[900]->articles->pluck('comments_count'));
+		$this->assertCount(3, $connection->getLog());
+	}
+
+	/**
+	 *
+	 */
 	public function testNestedEagerLoadingWithConstraints(): void
 	{
 		$users = (new NestedEagerLoadingUser)->including(['articles', 'articles.comments' => function ($query): void {

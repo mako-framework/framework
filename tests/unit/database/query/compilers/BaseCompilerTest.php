@@ -11,6 +11,7 @@ use DateTime;
 use Exception;
 use mako\database\connections\Connection;
 use mako\database\query\compilers\Compiler;
+use mako\database\query\compilers\exceptions\CompilerException;
 use mako\database\query\helpers\HelperInterface;
 use mako\database\query\Query;
 use mako\database\query\Raw;
@@ -76,6 +77,57 @@ class BaseCompilerTest extends TestCase
 
 		$this->assertEquals('SELECT * FROM "foobar"', $query['sql']);
 		$this->assertEquals([], $query['params']);
+	}
+
+	/**
+	 *
+	 */
+	public function testRepeatedSelectDoesNotAccumulateParameters(): void
+	{
+		$query = $this->getBuilder()->selectRaw('? AS marker', ['foo'])->where('id', '>', 1);
+
+		$first = $query->getCompiler()->select();
+
+		$this->assertSame(['foo', 1], $first['params']);
+		$this->assertSame($first, $query->getCompiler()->select());
+
+		$query->where('id', '<', 5);
+
+		$this->assertSame(['foo', 1, 5], $query->getCompiler()->select()['params']);
+	}
+
+	/**
+	 *
+	 */
+	public function testRepeatedSelectPreservesRawAggregateParameters(): void
+	{
+		$query = $this->getBuilder()->inSubqueryContext()->where('id', '>', 1);
+
+		$query->sum(new Raw('foo * ?', [2]));
+
+		$first = $query->getCompiler()->select();
+
+		$this->assertSame([2, 1], $first['params']);
+		$this->assertSame($first, $query->getCompiler()->select());
+	}
+
+	/**
+	 *
+	 */
+	public function testFailedSelectDoesNotLeakParameters(): void
+	{
+		$query = $this->getBuilder()->where('id', '=', 1)->ascending('data->name');
+
+		try {
+			$query->getCompiler()->select();
+
+			$this->fail('The base compiler does not support JSON paths.');
+		}
+		catch (CompilerException) {
+			$query->clearOrderings();
+		}
+
+		$this->assertSame([1], $query->getCompiler()->select()['params']);
 	}
 
 	/**
