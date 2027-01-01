@@ -197,7 +197,7 @@ trait LimitPerParentTrait
 	/**
 	 * {@inheritDoc}
 	 */
-	private static function asSubquery(Query $source): Subquery
+	private function asSubquery(Query $source): Subquery
 	{
 		return new Subquery(static function (&$query) use ($source): void {
 			$query = $source->inSubqueryContext();
@@ -246,7 +246,7 @@ trait LimitPerParentTrait
 		elseif (($aliases = $this->orderedAliases()) !== []) {
 			[$projected, $hidden] = $this->projectOrderings($source, $aliases);
 
-			$outer->with(static::INPUT_ALIAS, [], self::asSubquery($source->clearOrderings()));
+			$outer->with(static::INPUT_ALIAS, [], $this->asSubquery($source->clearOrderings()));
 			$source = $projected;
 			$column = $key;
 		}
@@ -257,7 +257,7 @@ trait LimitPerParentTrait
 
 		$hidden[] = static::RANK_ALIAS;
 
-		$outer->with(static::ROWS_ALIAS, [], self::asSubquery($source->clearOrderings()));
+		$outer->with(static::ROWS_ALIAS, [], $this->asSubquery($source->clearOrderings()));
 
 		if ($this->perParentOffset > 0) {
 			$outer->where(static::RANK_ALIAS, '>', $this->perParentOffset);
