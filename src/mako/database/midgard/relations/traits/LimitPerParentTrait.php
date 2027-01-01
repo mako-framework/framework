@@ -96,7 +96,7 @@ trait LimitPerParentTrait
 	/**
 	 * Combine the two ranges on a copy. An empty range needs no query.
 	 */
-	private function limitedQuery(): ?static
+	protected function limitedQuery(): ?static
 	{
 		$skip = max(0, $this->offset ?? 0);
 
@@ -123,7 +123,7 @@ trait LimitPerParentTrait
 	 * A window cannot refer to aliases defined in the same SELECT. Only add
 	 * an input CTE if the ordering actually uses one of those aliases.
 	 */
-	private function orderedAliases(): array
+	protected function orderedAliases(): array
 	{
 		$aliases = [];
 
@@ -164,7 +164,7 @@ trait LimitPerParentTrait
 	 *
 	 * @return array{Query, list<string>}
 	 */
-	private function projectOrderings(Query $source, array $aliases): array
+	protected function projectOrderings(Query $source, array $aliases): array
 	{
 		$ranked = $this->newInstance()->table(static::INPUT_ALIAS)->select([static::INPUT_ALIAS . '.*']);
 		$hidden = [];
@@ -197,7 +197,7 @@ trait LimitPerParentTrait
 	/**
 	 * {@inheritDoc}
 	 */
-	private function asSubquery(Query $source): Subquery
+	protected function asSubquery(Query $source): Subquery
 	{
 		return new Subquery(static function (&$query) use ($source): void {
 			$query = $source->inSubqueryContext();
@@ -207,7 +207,7 @@ trait LimitPerParentTrait
 	/**
 	 * Rank only eligible rows. Existing CTEs and ordinary pagination stay outside.
 	 */
-	private function rankedRows(array $fetchMode): array
+	protected function rankedRows(array $fetchMode): array
 	{
 		if (
 			$this->distinct
