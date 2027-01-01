@@ -1474,6 +1474,23 @@ class BaseCompilerTest extends TestCase
 	/**
 	 *
 	 */
+	public function testRowNumberKeepsOrderingParametersWithTheColumn(): void
+	{
+		$builder = $this->getBuilder()->where('enabled', '=', 1)->descendingRaw('COALESCE(score, ?)', [10])->ascending('id');
+
+		['sql' => $sql, 'params' => $params] = $builder->getCompiler()->rowNumber('foobar.parent_id', 'position');
+
+		$number = new Raw($sql, $params);
+
+		$query = $builder->clearOrderings()->select([new Raw('? AS marker', ['x']), $number])->getCompiler()->select();
+
+		$this->assertSame('SELECT ? AS marker, ROW_NUMBER() OVER (PARTITION BY "foobar"."parent_id" ORDER BY COALESCE(score, ?) DESC, "id" ASC) AS "position" FROM "foobar" WHERE "enabled" = ?', $query['sql']);
+		$this->assertSame(['x', 10, 1], $query['params']);
+	}
+
+	/**
+	 *
+	 */
 	public function testSelectClearOrderings(): void
 	{
 		$query = $this->getBuilder();

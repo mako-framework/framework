@@ -8,6 +8,7 @@
 namespace mako\tests\integration\database\midgard\relations;
 
 use Generator;
+use mako\database\exceptions\DatabaseException;
 use mako\database\midgard\ResultSet;
 use mako\tests\integration\ORMTestCase;
 use mako\tests\integration\TestORM;
@@ -632,5 +633,129 @@ class ManyToManyTest extends ORMTestCase
 		$this->assertEquals(2, $user->groups_count);
 
 		$this->assertEquals('SELECT *, (SELECT COUNT(*) FROM "groups" INNER JOIN "groups_users" ON "groups_users"."group_id" = "groups"."id" WHERE "groups_users"."user_id" = "users"."id") AS "groups_count" FROM "users" WHERE "id" = 1 LIMIT 1', $this->connectionManager->getConnection('sqlite')->getLog()[0]['query']);
+	}
+
+	/**
+	 *
+	 */
+	public function testLimitPerParentWithJunctionColumns(): void
+	{
+		$users = (new ManyToManyUser)->including(['groups' => function ($query): void {
+			$query->alongWith(['extra as additional'])->ascending('groups.id')->limitPerParent(1);
+		}])->ascending('id')->all();
+
+		$this->assertSame([1], $users[0]->groups->pluck('id'));
+		$this->assertSame([2], $users[1]->groups->pluck('id'));
+		$this->assertSame([2], $users[2]->groups->pluck('id'));
+		$this->assertSame(['id' => 1, 'name' => 'admin', 'additional' => 'foobar'], $users[0]->groups[0]->getRawColumnValues());
+
+		$log = $this->connectionManager->getConnection()->getLog();
+
+		$this->assertCount(2, $log);
+		$this->assertStringContainsString('PARTITION BY "groups_users"."user_id" ORDER BY "groups"."id" ASC', $log[1]['query']);
+	}
+
+	/**
+	 *
+	 */
+	public function testPerParentOffsetSkipsRowsForEachJunctionKey(): void
+	{
+		$users = (new ManyToManyUser)->including(['groups' => function ($query): void {
+			$query->descending('groups.id')->limitPerParent(1, 1);
+		}])->ascending('id')->all();
+
+		$this->assertSame([1], $users[0]->groups->pluck('id'));
+		$this->assertSame([], $users[1]->groups->pluck('id'));
+		$this->assertSame([], $users[2]->groups->pluck('id'));
+	}
+
+	/**
+	 *
+	 */
+	public function testLazyLoadingRejectsLimitPerParent(): void
+	{
+		$groups = ManyToManyUser::get(1)->groups();
+
+		$this->expectException(DatabaseException::class);
+
+		$groups->limitPerParent(1);
+	}
+
+	/**
+	 *
+	 */
+	public function testLimitPerParentWithASingleParent(): void
+	{
+		$user = ManyToManyUser::get(1);
+
+		$user->include(['groups' => function ($query): void {
+			$query->limitPerParent(1, offset: 1);
+		}]);
+
+		$this->assertSame([['id' => 2, 'name' => 'user']], $user->groups->toArray());
+		$this->assertStringEndsWith('ORDER BY "groups"."id" ASC LIMIT 1 OFFSET 1', $this->connectionManager->getConnection()->getLog()[1]['query']);
+	}
+
+	/**
+	 *
+	 */
+	public function testEmptyPerParentRangeSkipsNestedIncludes(): void
+	{
+		$users = (new ManyToManyUser)->all();
+
+		$users->include(['groups' => function ($query): void {
+			$query->limitPerParent(1, offset: 2);
+		}, 'groups.users']);
+
+		foreach ($users as $user) {
+			$this->assertCount(0, $user->groups);
+		}
+
+		$this->assertCount(2, $this->connectionManager->getConnection()->getLog());
+	}
+
+	/**
+	 *
+	 */
+	public function testLimitPerParentWithMatchingColumnNamesOnBothTables(): void
+	{
+		$pdo = $this->connectionManager->getConnection()->getPDO();
+
+		$pdo->exec('ALTER TABLE "groups" ADD COLUMN "user_id" INTEGER');
+		$pdo->exec('UPDATE "groups" SET "user_id" = CASE WHEN "id" = 1 THEN 2 ELSE 1 END');
+
+		$users = (new ManyToManyUser)->including(['groups' => function ($query): void {
+			$query->ascending('groups.id')->limitPerParent(1);
+		}])->ascending('id')->limit(2)->all();
+
+		$this->assertSame([1], $users[0]->groups->pluck('id'));
+		$this->assertSame([2], $users[1]->groups->pluck('id'));
+		$this->assertSame(2, $users[0]->groups[0]->user_id);
+		$this->assertSame(1, $users[1]->groups[0]->user_id);
+	}
+
+	/**
+	 *
+	 */
+	public function testEagerLoadingRejectsZeroLimitWithLimitPerParent(): void
+	{
+		$this->expectException(DatabaseException::class);
+
+		(new ManyToManyUser)->including(['groups' => function ($query): void {
+			$query->limitPerParent(1)->limit(0);
+		}])->all();
+	}
+
+	/**
+	 *
+	 */
+	public function testLimitPerParentOrdersByAnAliasedJunctionColumn(): void
+	{
+		$users = (new ManyToManyUser)->including(['groups' => function ($query): void {
+			$query->alongWith(['extra as priority'])->descendingNullsLast('priority')->descending('groups.id')->limitPerParent(1);
+		}])->ascending('id')->all();
+
+		$this->assertSame(['id' => 1, 'name' => 'admin', 'priority' => 'foobar'], $users[0]->groups[0]->getRawColumnValues());
+		$this->assertSame([2], $users[1]->groups->pluck('id'));
 	}
 }

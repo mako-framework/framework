@@ -13,6 +13,8 @@ use Override;
 
 /**
  * Has one or has many polymorphic relation.
+ *
+ * @template TClass of ORM
  */
 trait HasOneOrManyPolymorphicTrait
 {
@@ -23,6 +25,8 @@ trait HasOneOrManyPolymorphicTrait
 
 	/**
 	 * Constructor.
+	 *
+	 * @param TClass $model
 	 */
 	public function __construct(Connection $connection, ORM $origin, ORM $model, string $polymorphicType)
 	{
@@ -35,6 +39,9 @@ trait HasOneOrManyPolymorphicTrait
 
 	/**
 	 * Creates a related record.
+	 *
+	 * @param  array|TClass $related
+	 * @return TClass
 	 */
 	#[Override]
 	public function create(array|ORM $related): ORM

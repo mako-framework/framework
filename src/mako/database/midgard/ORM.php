@@ -51,6 +51,9 @@ use function substr;
 /**
  * ORM.
  *
+ * @method static ?static first()
+ * @method static static  firstOrThrow(string $exception = 'mako\database\exceptions\NotFoundException')
+ *
  * @mixin \mako\database\midgard\Query<static>
  */
 abstract class ORM implements JsonSerializable, Stringable
@@ -653,6 +656,10 @@ abstract class ORM implements JsonSerializable, Stringable
 
 	/**
 	 * Returns a HasOne relation.
+	 *
+	 * @template TRelated of ORM
+	 * @param  class-string<TRelated> $model
+	 * @return HasOne<TRelated>
 	 */
 	protected function hasOne(string $model, ?string $foreignKey = null): HasOne
 	{
@@ -663,6 +670,10 @@ abstract class ORM implements JsonSerializable, Stringable
 
 	/**
 	 * Returns a HasOnePolymorphic relation.
+	 *
+	 * @template TRelated of ORM
+	 * @param  class-string<TRelated>      $model
+	 * @return HasOnePolymorphic<TRelated>
 	 */
 	protected function hasOnePolymorphic(string $model, string $polymorphicType): HasOnePolymorphic
 	{
@@ -673,6 +684,10 @@ abstract class ORM implements JsonSerializable, Stringable
 
 	/**
 	 * Returns a HasMany relation.
+	 *
+	 * @template TRelated of ORM
+	 * @param  class-string<TRelated> $model
+	 * @return HasMany<TRelated>
 	 */
 	protected function hasMany(string $model, ?string $foreignKey = null): HasMany
 	{
@@ -683,6 +698,10 @@ abstract class ORM implements JsonSerializable, Stringable
 
 	/**
 	 * Returns a HasManyPolymorphic relation.
+	 *
+	 * @template TRelated of ORM
+	 * @param  class-string<TRelated>       $model
+	 * @return HasManyPolymorphic<TRelated>
 	 */
 	protected function hasManyPolymorphic(string $model, string $polymorphicType): HasManyPolymorphic
 	{
@@ -693,6 +712,10 @@ abstract class ORM implements JsonSerializable, Stringable
 
 	/**
 	 * Returns a ManyToMany relation.
+	 *
+	 * @template TRelated of ORM
+	 * @param  class-string<TRelated> $model
+	 * @return ManyToMany<TRelated>
 	 */
 	protected function manyToMany(string $model, ?string $foreignKey = null, ?string $junctionTable = null, ?string $junctionKey = null): ManyToMany
 	{
@@ -703,6 +726,10 @@ abstract class ORM implements JsonSerializable, Stringable
 
 	/**
 	 * Returns a BelongsTo relation.
+	 *
+	 * @template TRelated of ORM
+	 * @param  class-string<TRelated> $model
+	 * @return BelongsTo<TRelated>
 	 */
 	protected function belongsTo(string $model, ?string $foreignKey = null): BelongsTo
 	{
@@ -713,6 +740,10 @@ abstract class ORM implements JsonSerializable, Stringable
 
 	/**
 	 * Returns a BelongsToPolymorphic relation.
+	 *
+	 * @template TRelated of ORM
+	 * @param  class-string<TRelated>         $model
+	 * @return BelongsToPolymorphic<TRelated>
 	 */
 	protected function belongsToPolymorphic(string $model, string $polymorphicType): BelongsToPolymorphic
 	{

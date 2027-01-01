@@ -4,6 +4,7 @@
 
 * Added support for specifying fully qualified class names when configuring cache stores and encrypters, allowing custom implementations to be used without registering an extension.
 * The development error handler now allows you to copy stack traces as plain text.
+* Added `limitPerParent()` to Midgard's `HasMany`, `HasManyPolymorphic` and `ManyToMany` relations, allowing limits and optional offsets to be applied independently to each parent when eager loading.
 
 #### Deprecations
 
@@ -12,6 +13,7 @@
 #### Improvements
 
 * Improved type inference, IDE autocompletion and code navigation for `AdapterManager`, `ConnectionManager` and their implementations.
+* Improved generics support for Midgard relations, enabling more accurate type inference and autocompletion in IDEs and static analysis tools.
 
 > All deprecated features will be removed in Mako 14.0.
 

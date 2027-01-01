@@ -12,11 +12,16 @@ use mako\database\midgard\ORM;
 
 /**
  * Belongs to polymorphic relation.
+ *
+ * @template TClass of ORM = ORM
+ * @extends BelongsTo<TClass>
  */
 class BelongsToPolymorphic extends BelongsTo
 {
 	/**
 	 * Constructor.
+	 *
+	 * @param TClass $model
 	 */
 	public function __construct(Connection $connection, ORM $origin, ORM $model, string $polymorphicType)
 	{

@@ -11,6 +11,7 @@ use Closure;
 use mako\database\connections\Connection;
 use mako\database\exceptions\DatabaseException;
 use mako\database\midgard\ORM;
+use mako\database\midgard\relations\traits\LimitPerParentTrait;
 use mako\database\midgard\ResultSet;
 use mako\database\query\Query;
 use mako\database\query\Raw;
@@ -31,9 +32,14 @@ use function str_contains;
 
 /**
  * Many to many relation.
+ *
+ * @template TClass of ORM = ORM
+ * @extends Relation<TClass>
  */
 class ManyToMany extends Relation
 {
+	use LimitPerParentTrait;
+
 	/**
 	 * Keep the junction foreign key separate from the related model's columns.
 	 */
@@ -46,6 +52,8 @@ class ManyToMany extends Relation
 
 	/**
 	 * Constructor.
+	 *
+	 * @param TClass $model
 	 */
 	public function __construct(
 		Connection $connection,
@@ -165,9 +173,16 @@ class ManyToMany extends Relation
 	#[Override]
 	protected function eagerCriterion(array $keys): static
 	{
-		$this->in("{$this->getJunctionTable()}.{$this->getForeignKey()}", $keys);
+		return $this->in("{$this->getJunctionTable()}.{$this->getForeignKey()}", $keys);
+	}
 
-		return $this;
+	/**
+	 * {@inheritDoc}
+	 */
+	#[Override]
+	protected function getParentPartition(): array
+	{
+		return ["{$this->getJunctionTable()}.{$this->getForeignKey()}", static::FOREIGN_KEY_ALIAS];
 	}
 
 	/**
@@ -191,7 +206,7 @@ class ManyToMany extends Relation
 		$grouped = [];
 
 		if ($criteria !== null) {
-			$criteria($this);
+			$this->applyEagerCriteria($criteria);
 		}
 
 		foreach ($this->eagerLoadChunked($this->keys($results)) as $related) {
@@ -338,8 +353,9 @@ class ManyToMany extends Relation
 
 		$success = true;
 
-		$iterable = $id === null ?
-		array_combine(array_keys($attributes), array_fill(0, count($attributes), null)) : $this->getJunctionKeys($id);
+		$iterable = $id === null
+			? array_combine(array_keys($attributes), array_fill(0, count($attributes), null))
+			: $this->getJunctionKeys($id);
 
 		foreach ($iterable as $key => $id) {
 			$queryClone = clone $query;

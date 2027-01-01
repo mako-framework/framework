@@ -11,11 +11,17 @@ use mako\database\midgard\ORM;
 
 /**
  * Has one or has many relation.
+ *
+ * @template TClass of ORM = ORM
+ * @extends Relation<TClass>
  */
 abstract class HasOneOrMany extends Relation
 {
 	/**
 	 * Creates a related record.
+	 *
+	 * @param  array|TClass $related
+	 * @return TClass
 	 */
 	public function create(array|ORM $related): ORM
 	{

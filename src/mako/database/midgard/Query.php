@@ -34,7 +34,7 @@ use function substr;
  * ORM query builder.
  *
  * @template TClass of ORM
- * @method \mako\database\midgard\ResultSet paginate($itemsPerPage = null, array $options = [])
+ * @method \mako\database\midgard\ResultSet<int, TClass> paginate($itemsPerPage = null, array $options = [])
  */
 class Query extends QueryBuilder
 {
@@ -79,6 +79,8 @@ class Query extends QueryBuilder
 
 	/**
 	 * Returns the model.
+	 *
+	 * @return TClass
 	 */
 	public function getModel(): ORM
 	{
