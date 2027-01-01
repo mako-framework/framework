@@ -32,6 +32,9 @@ use function str_contains;
 
 /**
  * Many to many relation.
+ *
+ * @template TClass of ORM = ORM
+ * @extends Relation<TClass>
  */
 class ManyToMany extends Relation
 {
@@ -49,6 +52,8 @@ class ManyToMany extends Relation
 
 	/**
 	 * Constructor.
+	 *
+	 * @param TClass $model
 	 */
 	public function __construct(
 		Connection $connection,

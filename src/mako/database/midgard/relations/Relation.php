@@ -22,6 +22,9 @@ use function count;
 
 /**
  * Base relation.
+ *
+ * @template TClass of ORM = ORM
+ * @extends Query<TClass>
  */
 abstract class Relation extends Query
 {
@@ -37,6 +40,8 @@ abstract class Relation extends Query
 
 	/**
 	 * Constructor.
+	 *
+	 * @param TClass $model
 	 */
 	public function __construct(
 		Connection $connection,
@@ -99,6 +104,8 @@ abstract class Relation extends Query
 
 	/**
 	 * Eager loads records in chunks.
+	 *
+	 * @return ResultSet<int, TClass>
 	 */
 	protected function eagerLoadChunked(array $keys): ResultSet
 	{
@@ -150,6 +157,8 @@ abstract class Relation extends Query
 
 	/**
 	 * Returns a single record from the database.
+	 *
+	 * @return ?TClass
 	 */
 	#[Override]
 	public function first(): ?ORM
@@ -161,6 +170,8 @@ abstract class Relation extends Query
 
 	/**
 	 * Returns a result set from the database.
+	 *
+	 * @return ResultSet<int, TClass>
 	 */
 	#[Override]
 	public function all(): ResultSet

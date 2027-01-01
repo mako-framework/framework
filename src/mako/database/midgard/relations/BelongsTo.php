@@ -16,6 +16,9 @@ use function array_unique;
 
 /**
  * Belongs to relation.
+ *
+ * @template TClass of ORM = ORM
+ * @extends Relation<TClass>
  */
 class BelongsTo extends Relation
 {

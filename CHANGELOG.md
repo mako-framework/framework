@@ -13,6 +13,7 @@
 #### Improvements
 
 * Improved type inference, IDE autocompletion and code navigation for `AdapterManager`, `ConnectionManager` and their implementations.
+* Improved generics support for Midgard relations, enabling more accurate type inference and autocompletion in IDEs and static analysis tools.
 
 > All deprecated features will be removed in Mako 14.0.
 

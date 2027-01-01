@@ -13,6 +13,9 @@ use Override;
 
 /**
  * Has one relation.
+ *
+ * @template TClass of ORM = ORM
+ * @extends HasOneOrMany<TClass>
  */
 class HasOne extends HasOneOrMany
 {

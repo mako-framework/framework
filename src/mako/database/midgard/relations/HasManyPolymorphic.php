@@ -11,8 +11,12 @@ use mako\database\midgard\relations\traits\HasOneOrManyPolymorphicTrait;
 
 /**
  * Has many polymorphic relation.
+ *
+ * @template TClass of \mako\database\midgard\ORM = \mako\database\midgard\ORM
+ * @extends HasMany<TClass>
  */
 class HasManyPolymorphic extends HasMany
 {
+	/** @use HasOneOrManyPolymorphicTrait<TClass> */
 	use HasOneOrManyPolymorphicTrait;
 }

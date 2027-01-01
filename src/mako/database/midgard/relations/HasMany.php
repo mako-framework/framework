@@ -16,6 +16,9 @@ use function count;
 
 /**
  * Has many relation.
+ *
+ * @template TClass of \mako\database\midgard\ORM = \mako\database\midgard\ORM
+ * @extends HasOneOrMany<TClass>
  */
 class HasMany extends HasOneOrMany
 {
