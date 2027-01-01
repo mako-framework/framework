@@ -8,7 +8,6 @@
 namespace mako\gatekeeper\repositories\user;
 
 use mako\database\types\SensitiveString;
-use mako\gatekeeper\authorization\AuthorizableInterface;
 use mako\gatekeeper\authorization\AuthorizerInterface;
 use mako\gatekeeper\entities\user\User;
 use mako\gatekeeper\exceptions\GatekeeperException;
@@ -65,7 +64,7 @@ class UserRepository implements UserRepositoryInterface
 	 */
 	protected function setAuthorizer(?User $user): ?User
 	{
-		if ($user !== null && $this->authorizer !== null && $user instanceof AuthorizableInterface) {
+		if ($user !== null && $this->authorizer !== null) {
 			$user->setAuthorizer($this->authorizer);
 		}
 

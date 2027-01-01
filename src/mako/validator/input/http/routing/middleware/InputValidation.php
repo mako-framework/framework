@@ -260,7 +260,13 @@ class InputValidation implements MiddlewareInterface
 			return $next($request, $response);
 		}
 		catch (ValidationException $e) {
-			$this->setInput($e->getInput());
+			$input = $e->getInput();
+
+			if ($input !== null && !$input instanceof InputInterface) {
+				throw $e;
+			}
+
+			$this->setInput($input);
 
 			$response->clearExcept($this->keep);
 

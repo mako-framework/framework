@@ -2,3 +2,8 @@ parameters:
 	ignoreErrors:
 		-
 			message: "#^Call to an undefined method FFI::[a-zA-Z0-9_]+\\(\\)\\.$#"
+		-
+			identifier: function.alreadyNarrowedType
+			rawMessage: "Call to function property_exists() with $this(mako\\gatekeeper\\entities\\user\\User) and 'sensitiveStrings' will always evaluate to true."
+			count: 1
+			path: src/mako/database/midgard/traits/SensitiveStringTrait.php

@@ -21,6 +21,7 @@ use mako\validator\exceptions\ValidationException;
 use mako\validator\input\http\Input;
 use mako\validator\input\http\InputInterface;
 use mako\validator\input\http\routing\middleware\InputValidation;
+use mako\validator\input\InputInterface as BaseInputInterface;
 use mako\view\ViewFactory;
 use Mockery;
 use PHPUnit\Framework\Attributes\Group;
@@ -684,6 +685,22 @@ class InputValidationTest extends TestCase
 		})->bindTo($middleware, InputValidation::class)();
 
 		$middleware->getResponse(new ValidationException([]));
+	}
+
+	/**
+	 *
+	 */
+	public function testExecuteRethrowsValidationExceptionForNonHttpInput(): void
+	{
+		$exception = new ValidationException(['email' => 'Invalid email.']);
+
+		$exception->setInput(Mockery::mock(BaseInputInterface::class));
+
+		$middleware = new InputValidation(Mockery::mock(URLBuilder::class));
+
+		$this->expectExceptionObject($exception);
+
+		$middleware->execute(Mockery::mock(Request::class), Mockery::mock(Response::class), static fn () => throw $exception);
 	}
 
 	/**
