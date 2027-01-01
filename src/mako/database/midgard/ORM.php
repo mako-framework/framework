@@ -397,9 +397,9 @@ abstract class ORM implements JsonSerializable, Stringable
 	 */
 	public function include(array|string $includes): static
 	{
-		(function ($includes, $model): void {
+		(function (array|string $includes, ORM $model): void {
 			$this->including($includes)->loadIncludes([$model]);
-		})->bindTo($this->getQuery(), Query::class)($includes, $this);
+		})->call($this->getQuery(), $includes, $this);
 
 		return $this;
 	}

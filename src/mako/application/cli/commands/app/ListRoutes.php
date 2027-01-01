@@ -95,11 +95,9 @@ class ListRoutes extends Command
 
 			$matched++;
 
-			$middleware = (function ($middleware) {
-				/** @var Dispatcher $this */
+			$middleware = (function (array $middleware): array {
 				return $this->orderMiddlewareByPriority($middleware);
-			})
-			->bindTo($dispatcher, Dispatcher::class)([
+			})->call($dispatcher, [
 				...$dispatcher->getGlobalMiddleware(),
 				...$route->getMiddleware(),
 			]);

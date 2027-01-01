@@ -64,9 +64,9 @@ class ResultSet extends BaseResultSet
 	public function include(array|string $includes): static
 	{
 		if ($this->items !== []) {
-			(function ($includes, $items): void {
+			(function (array|string $includes, array $items): void {
 				$this->including($includes)->loadIncludes($items);
-			})->bindTo($this->items[0]->getQuery(), Query::class)($includes, $this->items);
+			})->call($this->items[0]->getQuery(), $includes, $this->items);
 		}
 
 		return $this;
