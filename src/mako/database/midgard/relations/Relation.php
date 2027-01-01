@@ -103,6 +103,16 @@ abstract class Relation extends Query
 	}
 
 	/**
+	 * Eager loads records for a single chunk of keys.
+	 *
+	 * @return ResultSet<int, TClass>
+	 */
+	protected function eagerLoadChunk(array $keys): ResultSet
+	{
+		return $this->eagerCriterion($keys)->all();
+	}
+
+	/**
 	 * Eager loads records in chunks.
 	 *
 	 * @return ResultSet<int, TClass>
@@ -122,7 +132,7 @@ abstract class Relation extends Query
 			foreach (array_chunk($keys, static::EAGER_LOAD_CHUNK_SIZE) as $chunk) {
 				$query = clone $this;
 
-				$chunks[] = $query->eagerCriterion($chunk)->all()->getItems();
+				$chunks[] = $query->eagerLoadChunk($chunk)->getItems();
 			}
 
 			return $this->createResultSet(array_merge(...$chunks));
@@ -130,7 +140,7 @@ abstract class Relation extends Query
 
 		// The ammount of related records was small enough to be fetched in a single query
 
-		return $this->eagerCriterion($keys)->all();
+		return $this->eagerLoadChunk($keys);
 	}
 
 	/**

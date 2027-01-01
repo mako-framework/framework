@@ -8,6 +8,7 @@
 namespace mako\tests\integration\database\midgard\relations;
 
 use Generator;
+use mako\database\exceptions\DatabaseException;
 use mako\database\midgard\ResultSet;
 use mako\tests\integration\ORMTestCase;
 use mako\tests\integration\TestORM;
@@ -231,5 +232,29 @@ class HasManyPolymorphicTest extends ORMTestCase
 		$this->assertSame([2], $articles[0]->comments->pluck('id'));
 		$this->assertSame([3], $articles[1]->comments->pluck('id'));
 		$this->assertSame([4], $articles[2]->comments->pluck('id'));
+	}
+
+	/**
+	 *
+	 */
+	public function testLazyLoadingRejectsLimitPerParent(): void
+	{
+		$comments = HasManyPolymorphicArticle::get(1)->comments();
+
+		$this->expectException(DatabaseException::class);
+
+		$comments->limitPerParent(1);
+	}
+
+	/**
+	 *
+	 */
+	public function testEagerLoadingRejectsOffsetWithAZeroPerParentLimit(): void
+	{
+		$this->expectException(DatabaseException::class);
+
+		(new HasManyPolymorphicArticle)->including(['comments' => function ($query): void {
+			$query->offset(1)->limitPerParent(0);
+		}])->all();
 	}
 }

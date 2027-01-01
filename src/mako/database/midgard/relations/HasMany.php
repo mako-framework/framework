@@ -12,8 +12,6 @@ use mako\database\midgard\relations\traits\LimitPerParentTrait;
 use mako\database\midgard\ResultSet;
 use Override;
 
-use function count;
-
 /**
  * Has many relation.
  *
@@ -33,15 +31,11 @@ class HasMany extends HasOneOrMany
 	 * {@inheritDoc}
 	 */
 	#[Override]
-	protected function eagerCriterion(array $keys): static
+	protected function getParentPartition(): array
 	{
-		if ($this->perParentLimit !== null && count($keys) > 1) {
-			$key = $this->getForeignKey();
+		$key = $this->getForeignKey();
 
-			$this->parentPartition = ["{$this->table}.{$key}", $this->columns === ['*'] ? $key : static::PARENT_KEY_ALIAS];
-		}
-
-		return parent::eagerCriterion($keys);
+		return ["{$this->table}.{$key}", $this->columns === ['*'] ? $key : static::PARENT_KEY_ALIAS];
 	}
 
 	/**
@@ -54,7 +48,7 @@ class HasMany extends HasOneOrMany
 		$grouped = [];
 
 		if ($criteria !== null) {
-			$criteria($this);
+			$this->applyEagerCriteria($criteria);
 		}
 
 		$foreignKey = $this->getForeignKey();

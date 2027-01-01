@@ -8,7 +8,6 @@
 namespace mako\tests\integration\database\midgard\relations;
 
 use Generator;
-use LogicException;
 use mako\database\exceptions\DatabaseException;
 use mako\database\midgard\relations\HasMany;
 use mako\database\midgard\ResultSet;
@@ -21,6 +20,7 @@ use mako\tests\integration\TestORM;
 use Mockery;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RequiresPhpExtension;
+use PHPUnit\Framework\Attributes\TestWith;
 
 // --------------------------------------------------------------------------
 // START CLASSES
@@ -277,62 +277,97 @@ class HasManyTest extends ORMTestCase
 	/**
 	 *
 	 */
-	public function testOrdinaryPaginationAppliesAfterPerParentPagination(): void
+	public function testEagerLoadingRejectsLimitWithLimitPerParent(): void
 	{
-		$connection = $this->connectionManager->getConnection();
+		$this->expectException(DatabaseException::class);
+		$this->expectExceptionMessageIs('Cannot combine limitPerParent() with limit() or offset() when eager loading a relation.');
 
-		$connection->getPDO()->exec("INSERT INTO articles (user_id, created_at, title, body) VALUES (1, '', 'a', ''), (2, '', 'b', ''), (2, '', 'c', '')");
+		(new HasManyUser)->including(['articles' => function ($query): void {
+			$query->limit(1)->limitPerParent(2);
+		}])->all();
+	}
 
+	/**
+	 *
+	 */
+	public function testEagerLoadingRejectsOffsetWithLimitPerParentForASingleParent(): void
+	{
+		$this->expectException(DatabaseException::class);
+
+		(new HasManyUser)->including(['articles' => function ($query): void {
+			$query->limitPerParent(1)->offset(0);
+		}])->get(1);
+	}
+
+	/**
+	 *
+	 */
+	public function testParentPaginationIsIndependentOfThePerParentLimit(): void
+	{
 		$users = (new HasManyUser)->including(['articles' => function ($query): void {
-			$query->descending('id')->limit(1)->limitPerParent(2, offset: 1)->offset(2);
-		}])->ascending('id')->all();
+			$query->descending('id')->limitPerParent(2, 1)->limitPerParent(1);
+		}])->ascending('id')->limit(2)->offset(1)->all();
 
-		// The per-parent results are [2, 1] and [5, 3]. The third row overall is 5.
-
-		$this->assertSame([], $users[0]->articles->pluck('id'));
-		$this->assertSame([5], $users[1]->articles->pluck('id'));
-		$this->assertSame([], $users[2]->articles->pluck('id'));
-		$this->assertStringEndsWith('WHERE "__mako_rank" > 1 AND "__mako_rank" <= 3 ORDER BY "user_id", "__mako_rank" ASC LIMIT 1 OFFSET 2', $connection->getLog()[1]['query']);
+		$this->assertSame([2, 3], $users->pluck('id'));
+		$this->assertSame([3], $users[0]->articles->pluck('id'));
+		$this->assertSame([], $users[1]->articles->pluck('id'));
 	}
 
 	/**
 	 *
 	 */
-	public function testDefaultPerParentOffsetIsIndependentOfOrdinaryOffset(): void
+	public function testLazyLoadingRejectsLimitPerParent(): void
 	{
-		$users = (new HasManyUser)->including(['articles' => function ($query): void {
-			$query->descending('id')->offset(1)->limitPerParent(2, 1)->limitPerParent(1);
-		}])->ascending('id')->all();
+		$articles = HasManyUser::get(1)->articles();
 
-		$this->assertSame([], $users[0]->articles->pluck('id'));
-		$this->assertSame([3], $users[1]->articles->pluck('id'));
-		$this->assertStringEndsWith('WHERE "__mako_rank" <= 1 ORDER BY "user_id", "__mako_rank" ASC LIMIT -1 OFFSET 1', $this->connectionManager->getConnection()->getLog()[1]['query']);
+		$this->expectException(DatabaseException::class);
+		$this->expectExceptionMessageIs('limitPerParent() can only be used in an eager loading callback.');
+
+		$articles->limitPerParent(1);
 	}
 
 	/**
 	 *
 	 */
-	public function testLazyLimitPerParentUsesOrdinaryLimit(): void
+	public function testWithCountOfRejectsLimitPerParent(): void
 	{
-		$articles = HasManyUser::get(1)->articles()->descending('id')->limitPerParent(1)->all();
+		$this->expectException(DatabaseException::class);
+		$this->expectExceptionMessageIs('limitPerParent() can only be used in an eager loading callback.');
 
-		$this->assertSame([2], $articles->pluck('id'));
-		$this->assertSame('SELECT * FROM "articles" WHERE "articles"."user_id" = 1 ORDER BY "id" DESC LIMIT 1', $this->connectionManager->getConnection()->getLog()[1]['query']);
+		(new HasManyUser)->withCountOf(['articles' => function ($query): void {
+			$query->limitPerParent(1);
+		}]);
 	}
 
 	/**
 	 *
 	 */
-	public function testLazyPerParentPaginationLeavesBuilderStateUntouched(): void
+	#[TestWith([false])]
+	#[TestWith([true])]
+	public function testLimitPerParentIsRejectedOutsideTheEagerLoadingCallback(bool $clone): void
 	{
-		$query = HasManyUser::get(1)->articles()->descending('id')->limitPerParent(1, offset: 1);
+		$articles = null;
 
-		$this->assertNull($query->getLimit());
-		$this->assertNull($query->getOffset());
-		$this->assertSame([1], $query->all()->pluck('id'));
-		$this->assertNull($query->getLimit());
-		$this->assertNull($query->getOffset());
-		$this->assertSame('SELECT * FROM "articles" WHERE "articles"."user_id" = 1 ORDER BY "id" DESC LIMIT 1 OFFSET 1', $this->connectionManager->getConnection()->getLog()[1]['query']);
+		(new HasManyUser)->including(['articles' => function ($query) use (&$articles, $clone): void {
+			$articles = $clone ? clone $query : $query;
+		}])->get(1);
+
+		$this->expectException(DatabaseException::class);
+
+		$articles->limitPerParent(1);
+	}
+
+	/**
+	 *
+	 */
+	public function testLimitPerParentUsesOrdinaryLimitAndOffsetForASingleParent(): void
+	{
+		$user = (new HasManyUser)->including(['articles' => function ($query): void {
+			$query->limitPerParent(1, offset: 1);
+		}])->get(1);
+
+		$this->assertSame([2], $user->articles->pluck('id'));
+		$this->assertSame('SELECT * FROM "articles" WHERE "articles"."user_id" IN (1) ORDER BY "articles"."id" ASC LIMIT 1 OFFSET 1', $this->connectionManager->getConnection()->getLog()[1]['query']);
 	}
 
 	/**
@@ -406,85 +441,17 @@ class HasManyTest extends ORMTestCase
 	/**
 	 *
 	 */
-	public function testNegativePerParentLimitIsRejected(): void
+	#[TestWith([-1, 0])]
+	#[TestWith([1, -1])]
+	#[TestWith([PHP_INT_MAX, 1])]
+	public function testInvalidPerParentRangeIsRejected(int $limit, int $offset): void
 	{
 		$this->expectException(DatabaseException::class);
+		$this->expectExceptionMessageIs('The per-parent limit and offset must be non-negative and their sum must fit in an integer.');
 
-		(new HasManyUser)->articles()->limitPerParent(-1);
-	}
-
-	/**
-	 *
-	 */
-	public function testNegativePerParentOffsetIsRejected(): void
-	{
-		$this->expectException(DatabaseException::class);
-
-		(new HasManyUser)->articles()->limitPerParent(1, offset: -1);
-	}
-
-	/**
-	 *
-	 */
-	public function testOverflowingPerParentRangeIsRejected(): void
-	{
-		$this->expectException(DatabaseException::class);
-
-		(new HasManyUser)->articles()->limitPerParent(PHP_INT_MAX, offset: 1);
-	}
-
-	/**
-	 *
-	 */
-	public function testLimitPerParentWithFirst(): void
-	{
-		$article = HasManyUser::get(1)->articles()->descending('id')->limitPerParent(1, offset: 1)->first();
-
-		$this->assertSame(1, $article->id);
-	}
-
-	/**
-	 *
-	 */
-	public function testLimitPerParentWithFirstOrThrow(): void
-	{
-		$article = HasManyUser::get(1)->articles()->descending('id')->limitPerParent(1, offset: 1)->firstOrThrow();
-
-		$this->assertSame(1, $article->id);
-	}
-
-	/**
-	 *
-	 */
-	public function testLimitPerParentWithYield(): void
-	{
-		$articles = HasManyUser::get(1)->articles()->descending('id')->limitPerParent(1, offset: 1)->yield();
-
-		$ids = [];
-
-		foreach ($articles as $article) {
-			$ids[] = $article->id;
-		}
-
-		$this->assertSame([1], $ids);
-	}
-
-	/**
-	 *
-	 */
-	public function testLimitPerParentWithColumns(): void
-	{
-		$ids = HasManyUser::get(1)->articles()->descending('id')->limitPerParent(1, offset: 1)->columns('id');
-
-		$this->assertSame([1], $ids);
-	}
-
-	/**
-	 *
-	 */
-	public function testLimitPerParentOfZeroWithFirst(): void
-	{
-		$this->assertNull(HasManyUser::get(1)->articles()->limitPerParent(0)->first());
+		(new HasManyUser)->including(['articles' => function ($query) use ($limit, $offset): void {
+			$query->limitPerParent($limit, $offset);
+		}])->all();
 	}
 
 	/**
@@ -503,74 +470,21 @@ class HasManyTest extends ORMTestCase
 	/**
 	 *
 	 */
-	public function testLazyLimitPerParentCombinesBothRangesOnAClone(): void
+	public function testLazyRelationPagination(): void
 	{
 		$connection = $this->connectionManager->getConnection();
-
-		$connection->getPDO()->exec("INSERT INTO articles (user_id, created_at, title, body) VALUES (1, '', 'a', ''), (1, '', 'b', ''), (1, '', 'c', '')");
-
-		$query = HasManyUser::get(1)->articles()->descending('id')->offset(2)->limitPerParent(3, 1)->limit(4);
-
-		$this->assertSame([2], $query->all()->pluck('id'));
-		$this->assertSame('SELECT * FROM "articles" WHERE "articles"."user_id" = 1 ORDER BY "id" DESC LIMIT 1 OFFSET 3', $connection->getLog()[1]['query']);
-		$this->assertSame(2, $query->column('id'));
-		$this->assertSame([2 => 'article 2'], $query->pairs('id', 'title'));
-		$this->assertSame(4, $query->getLimit());
-		$this->assertSame(2, $query->getOffset());
-
-		$query->offset(PHP_INT_MAX);
-
-		$this->assertSame([], $query->all()->pluck('id'));
-		$this->assertNull($query->first());
-		$this->assertCount(4, $connection->getLog());
-	}
-
-	/**
-	 *
-	 */
-	public function testEmptyPerParentReadsDoNotRunQueries(): void
-	{
-		$query = HasManyUser::get(1)->articles()->limitPerParent(0);
-
-		$this->assertCount(0, $query->all());
-		$this->assertSame([], $query->columns('id'));
-		$this->assertSame([], iterator_to_array($query->yield()));
-		$this->assertNull($query->column('id'));
-		$this->assertSame([], $query->pairs('id', 'title'));
-		$this->assertNull($query->blob('body'));
-		$this->assertCount(1, $this->connectionManager->getConnection()->getLog());
-
-		$this->expectException(LogicException::class);
-
-		$query->firstOrThrow(LogicException::class);
-	}
-
-	/**
-	 *
-	 */
-	public function testPerParentPaginationCountsOnlyTheRequestedRange(): void
-	{
-		$connection = $this->connectionManager->getConnection();
-		$connection->getPDO()->exec("INSERT INTO articles (user_id, created_at, title, body) VALUES (1, '', 'a', ''), (1, '', 'b', '')");
 
 		$factory = Mockery::mock(PaginationFactoryInterface::class);
-		$factory->shouldReceive('create')->twice()->with(2, 1, [])->andReturn(new Pagination(2, 1, 2), new Pagination(2, 1, 3));
+		$factory->shouldReceive('create')->once()->with(2, 1, [])->andReturn(new Pagination(2, 1, 2));
 
 		$query = Mockery::mock(HasMany::class . '[getPaginationFactory]', [$connection, HasManyUser::get(1), new HasManyArticle, 'user_id']);
-		$query->shouldReceive('getPaginationFactory')->twice()->andReturn($factory);
-		$query->descending('id')->limitPerParent(2, offset: 1);
+		$query->shouldReceive('getPaginationFactory')->once()->andReturn($factory);
 
-		$page = $query->paginate(1);
+		$page = $query->descending('id')->paginate(1);
 
-		$this->assertSame([2], $page->pluck('id'));
+		$this->assertSame([1], $page->pluck('id'));
 		$this->assertSame(2, $page->getPagination()->items());
-		$this->assertTrue($page->getPagination()->isValidPage());
-
-		$page = $query->paginate(1);
-
-		$this->assertCount(0, $page);
-		$this->assertFalse($page->getPagination()->isValidPage());
-		$this->assertCount(4, $connection->getLog());
+		$this->assertSame('SELECT * FROM "articles" WHERE "articles"."user_id" = 1 ORDER BY "id" DESC LIMIT 1 OFFSET 1', $connection->getLog()[2]['query']);
 	}
 
 	/**
@@ -609,9 +523,16 @@ class HasManyTest extends ORMTestCase
 	 */
 	public function testSingleParentUsesOrdinaryPaginationWithGroupingAndDistinct(): void
 	{
-		$user = HasManyUser::get(1);
+		$user = (new HasManyUser)->including([
+			'articles as grouped' => function ($query): void {
+				$query->select(['user_id'])->groupBy('user_id')->limitPerParent(1);
+			},
+			'articles as distinct' => function ($query): void {
+				$query->select(['user_id'])->distinct()->limitPerParent(1);
+			},
+		])->get(1);
 
-		$this->assertSame([1], $user->articles()->groupBy('user_id')->limitPerParent(1)->columns('user_id'));
-		$this->assertSame([1], $user->articles()->distinct()->limitPerParent(1)->offset(0)->columns('user_id'));
+		$this->assertSame([1], $user->grouped->pluck('user_id'));
+		$this->assertSame([1], $user->distinct->pluck('user_id'));
 	}
 }

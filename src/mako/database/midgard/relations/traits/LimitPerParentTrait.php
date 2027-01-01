@@ -7,29 +7,26 @@
 
 namespace mako\database\midgard\relations\traits;
 
-use Generator;
+use Closure;
 use mako\database\exceptions\DatabaseException;
-use mako\database\exceptions\NotFoundException;
-use mako\database\midgard\ORM;
 use mako\database\midgard\relations\Relation;
+use mako\database\midgard\ResultSet;
 use mako\database\query\Query;
 use mako\database\query\Raw;
-use mako\database\query\ResultSet;
 use mako\database\query\Subquery;
 use mako\database\query\values\out\ValueWithAliasInterface;
 use Override;
+use PDO;
 
 use function count;
 use function is_array;
 use function is_string;
-use function max;
-use function min;
 use function strripos;
 use function substr;
 use function trim;
 
 /**
- * Per-parent limits for to-many relations.
+ * Per-parent limits for eager loading to-many relations.
  *
  * @phpstan-require-extends Relation
  */
@@ -56,6 +53,11 @@ trait LimitPerParentTrait
 	protected const string ORDER_ALIAS_PREFIX = '__mako_order_';
 
 	/**
+	 * The relation passed to the eager loading callback.
+	 */
+	protected ?self $eagerQuery = null;
+
+	/**
 	 * Per parent limit.
 	 */
 	protected ?int $perParentLimit = null;
@@ -66,23 +68,54 @@ trait LimitPerParentTrait
 	protected int $perParentOffset = 0;
 
 	/**
-	 * @var array{string, string}|null qualified parent column and its name in the result
+	 * Returns the qualified parent column and its name in the result.
+	 *
+	 * @return array{string, string}
 	 */
-	protected ?array $parentPartition = null;
+	abstract protected function getParentPartition(): array;
+
+	/**
+	 * Applies the eager loading criteria to the relation.
+	 */
+	protected function applyEagerCriteria(Closure $criteria): void
+	{
+		// A clone made inside the callback is a separate query
+
+		$this->eagerQuery = $this;
+
+		try {
+			$criteria($this);
+		}
+		finally {
+			$this->eagerQuery = null;
+		}
+
+		// Check for conflicting limits after the callback so the call order doesn't matter
+
+		if ($this->perParentLimit !== null && ($this->limit !== null || $this->offset !== null)) {
+			throw new DatabaseException('Cannot combine limitPerParent() with limit() or offset() when eager loading a relation.');
+		}
+	}
 
 	/**
 	 * Skips $offset records and returns up to $limit records per parent.
 	 * Ordering defaults to the primary key. Include a unique tie-breaker when
 	 * specifying an order.
 	 *
-	 * Multi-parent batches use CTEs and ROW_NUMBER(). Ordinary limit() and offset()
-	 * apply afterwards, in parent key and row number order within each batch.
+	 * This method can only be used in an eager loading callback and cannot
+	 * be combined with limit() or offset() on the same relation.
+	 *
+	 * Multi-parent batches use CTEs and ROW_NUMBER().
 	 * The __mako_ prefix is reserved for internal columns and aliases.
 	 *
 	 * @return $this
 	 */
 	public function limitPerParent(int $limit, int $offset = 0): static
 	{
+		if ($this->eagerQuery !== $this) {
+			throw new DatabaseException('limitPerParent() can only be used in an eager loading callback.');
+		}
+
 		if ($limit < 0 || $offset < 0 || $limit > PHP_INT_MAX - $offset) {
 			throw new DatabaseException('The per-parent limit and offset must be non-negative and their sum must fit in an integer.');
 		}
@@ -91,35 +124,6 @@ trait LimitPerParentTrait
 		$this->perParentOffset = $offset;
 
 		return $this;
-	}
-
-	/**
-	 * Returns a limited query for a single parent or null if the requested range is empty.
-	 */
-	protected function limitedQuery(): ?static
-	{
-		// The ordinary offset skips records within the range requested for the parent
-
-		$skip = max(0, $this->offset ?? 0);
-		$remaining = $this->perParentLimit - $skip;
-
-		if ($remaining <= 0 || $this->limit === 0) {
-			return null;
-		}
-
-		// Clear the per-parent limit on the clone so we don't apply it twice
-
-		$query = clone $this;
-
-		$query->perParentLimit = null;
-		$query->limit = $this->limit > 0 ? min($this->limit, $remaining) : $remaining;
-		$query->offset = ($this->perParentOffset + $skip) ?: null;
-
-		if ($query->orderings === [] && !$query->distinct && $query->setOperations === []) {
-			$query->ascending($query->groupings ?: "{$this->table}.{$this->model->getPrimaryKey()}");
-		}
-
-		return $query;
 	}
 
 	/**
@@ -224,7 +228,7 @@ trait LimitPerParentTrait
 	/**
 	 * Returns the requested rows for each parent in the batch.
 	 */
-	protected function rankedRows(array $fetchMode): array
+	protected function rankedRows(): array
 	{
 		if (
 			$this->distinct
@@ -236,7 +240,7 @@ trait LimitPerParentTrait
 			throw new DatabaseException('Per-parent limits cannot be combined with DISTINCT, grouping, set operations or locks.');
 		}
 
-		[$partitionBy, $parentKey] = $this->parentPartition;
+		[$partitionBy, $parentKey] = $this->getParentPartition();
 
 		$hidden = [];
 
@@ -250,13 +254,6 @@ trait LimitPerParentTrait
 
 		$outer->prefix = $this->prefix;
 		$outer->commonTableExpressions = $this->commonTableExpressions;
-
-		// Apply the ordinary limit and offset after selecting the rows for each parent
-
-		$source->limit = $source->offset = null;
-
-		$outer->limit = $this->limit;
-		$outer->offset = $this->offset;
 
 		// Avoid selecting columns with the same name from joined tables
 
@@ -298,7 +295,7 @@ trait LimitPerParentTrait
 		$outer->where(static::RANK_ALIAS, '<=', $this->perParentOffset + $this->perParentLimit)
 		->ascending([$parentKey, static::RANK_ALIAS]);
 
-		$results = $outer->fetchAll(false, ...$fetchMode);
+		$results = $outer->fetchAll(false, PDO::FETCH_ASSOC);
 
 		// Remove the columns added for ranking before hydrating the models
 
@@ -317,103 +314,37 @@ trait LimitPerParentTrait
 	 * {@inheritDoc}
 	 */
 	#[Override]
-	protected function fetchAll(bool $returnResultSet, mixed ...$fetchMode): array|ResultSet
+	protected function eagerLoadChunk(array $keys): ResultSet
 	{
 		if ($this->perParentLimit === null) {
-			return parent::fetchAll($returnResultSet, ...$fetchMode);
-		}
-
-		if ($this->parentPartition === null) {
-			$rows = $this->limitedQuery()?->fetchAll(false, ...$fetchMode) ?? [];
-		}
-		else {
-			$rows = $this->perParentLimit === 0 || $this->limit === 0 ? [] : $this->rankedRows($fetchMode);
-		}
-
-		return $returnResultSet ? $this->createResultSet($rows) : $rows;
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	#[Override]
-	public function first(): ?ORM
-	{
-		return $this->perParentLimit === null ? parent::first() : $this->limitedQuery()?->first();
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	#[Override]
-	public function firstOrThrow(string $exception = NotFoundException::class): ORM
-	{
-		return $this->perParentLimit === null ? parent::firstOrThrow($exception) : $this->first() ?? throw new $exception;
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	#[Override]
-	public function yield(): Generator
-	{
-		yield from $this->perParentLimit === null ? parent::yield() : $this->limitedQuery()?->yield() ?? [];
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	#[Override]
-	public function column(?string $column = null): mixed
-	{
-		return $this->perParentLimit === null ? parent::column($column) : $this->limitedQuery()?->column($column);
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	#[Override]
-	public function columns(?string $column = null): array
-	{
-		return $this->perParentLimit === null ? parent::columns($column) : $this->limitedQuery()?->columns($column) ?? [];
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	#[Override]
-	public function pairs(string $key, string $value): array
-	{
-		return $this->perParentLimit === null ? parent::pairs($key, $value) : $this->limitedQuery()?->pairs($key, $value) ?? [];
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	#[Override]
-	public function blob(string $column)
-	{
-		return $this->perParentLimit === null ? parent::blob($column) : $this->limitedQuery()?->blob($column);
-	}
-
-	/**
-	 * {@inheritDoc}
-	 */
-	#[Override]
-	protected function paginationCount(): int
-	{
-		if ($this->perParentLimit === null) {
-			return parent::paginationCount();
+			return parent::eagerLoadChunk($keys);
 		}
 
 		if ($this->perParentLimit === 0) {
-			return 0;
+			return $this->createResultSet([]);
 		}
 
-		$query = clone $this;
+		// A chunk with a single parent doesn't require a window function
 
-		$query->perParentLimit = $query->limit = $query->offset = null;
+		if (count($keys) === 1) {
+			$this->limit($this->perParentLimit);
 
-		return min($this->perParentLimit, max(0, $query->paginationCount() - $this->perParentOffset));
+			if ($this->perParentOffset > 0) {
+				$this->offset($this->perParentOffset);
+			}
+
+			if ($this->orderings === [] && !$this->distinct && $this->setOperations === []) {
+				$this->ascending($this->groupings ?: "{$this->table}.{$this->model->getPrimaryKey()}");
+			}
+
+			return parent::eagerLoadChunk($keys);
+		}
+
+		$this->eagerCriterion($keys);
+		$this->adjustQuery();
+
+		$rows = $this->rankedRows();
+
+		return $this->createResultSet($rows === [] ? [] : $this->hydrateModelsAndLoadIncludes($rows));
 	}
 }

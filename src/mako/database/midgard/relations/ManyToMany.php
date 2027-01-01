@@ -173,13 +173,16 @@ class ManyToMany extends Relation
 	#[Override]
 	protected function eagerCriterion(array $keys): static
 	{
-		$column = "{$this->getJunctionTable()}.{$this->getForeignKey()}";
+		return $this->in("{$this->getJunctionTable()}.{$this->getForeignKey()}", $keys);
+	}
 
-		if ($this->perParentLimit !== null && count($keys) > 1) {
-			$this->parentPartition = [$column, static::FOREIGN_KEY_ALIAS];
-		}
-
-		return $this->in($column, $keys);
+	/**
+	 * {@inheritDoc}
+	 */
+	#[Override]
+	protected function getParentPartition(): array
+	{
+		return ["{$this->getJunctionTable()}.{$this->getForeignKey()}", static::FOREIGN_KEY_ALIAS];
 	}
 
 	/**
@@ -203,7 +206,7 @@ class ManyToMany extends Relation
 		$grouped = [];
 
 		if ($criteria !== null) {
-			$criteria($this);
+			$this->applyEagerCriteria($criteria);
 		}
 
 		foreach ($this->eagerLoadChunked($this->keys($results)) as $related) {
