@@ -26,6 +26,8 @@ use function sprintf;
 
 /**
  * Query builder.
+ *
+ * @template TRow of object = Result
  */
 class Query
 {
@@ -1313,7 +1315,7 @@ class Query
 	/**
 	 * Executes a SELECT query and returns the first row of the result set or null if nothing is found.
 	 *
-	 * @return ?Result
+	 * @return ?TRow
 	 */
 	public function first(): ?object
 	{
@@ -1333,7 +1335,7 @@ class Query
 	/**
 	 * Executes a SELECT query and returns the first row of the result set or throw an exception if nothing is found.
 	 *
-	 * @return Result
+	 * @return TRow
 	 */
 	public function firstOrThrow(string $exception = NotFoundException::class): object
 	{
@@ -1342,6 +1344,9 @@ class Query
 
 	/**
 	 * Creates a result set.
+	 *
+	 * @param  array<int, TRow>     $results
+	 * @return ResultSet<int, TRow>
 	 */
 	protected function createResultSet(array $results): ResultSet
 	{
@@ -1363,7 +1368,7 @@ class Query
 	/**
 	 * Executes a SELECT query and returns a result set containing all of the matching rows.
 	 *
-	 * @return ResultSet<int, Result>
+	 * @return ResultSet<int, TRow>
 	 */
 	public function all(): ResultSet
 	{
@@ -1422,6 +1427,8 @@ class Query
 
 	/**
 	 * Executes a SELECT query and returns a generator that lets you iterate over the results.
+	 *
+	 * @return Generator<int, TRow>
 	 */
 	public function yield(): Generator
 	{
@@ -1460,6 +1467,8 @@ class Query
 
 	/**
 	 * Paginates the results using a pagination instance.
+	 *
+	 * @return ResultSet<int, TRow>
 	 */
 	public function paginate(?int $itemsPerPage = null, array $options = []): ResultSet
 	{
@@ -1482,7 +1491,7 @@ class Query
 	/**
 	 * Fetches data in batches and passes them to the processor closure.
 	 *
-	 * @param (Closure(ResultSet<int, Result>): void) $processor
+	 * @param (Closure(ResultSet<int, TRow>): void) $processor
 	 */
 	public function batch(Closure $processor, int $batchSize = 1000, int $offsetStart = 0, ?int $offsetEnd = null): void
 	{
@@ -1599,6 +1608,8 @@ class Query
 
 	/**
 	 * Inserts a single row of data into the chosen table and returns the chosen columns of the resulting row.
+	 *
+	 * @return TRow
 	 */
 	public function insertAndReturn(array $values = [], array $return = ['*']): object
 	{
@@ -1646,7 +1657,7 @@ class Query
 	/**
 	 * Inserts multiple rows of data into the chosen table and returns a result set containing all of the inserted rows.
 	 *
-	 * @return ResultSet<int, Result>
+	 * @return ResultSet<int, TRow>
 	 */
 	public function insertMultipleAndReturn(array $rows, array $return): ResultSet
 	{
@@ -1688,7 +1699,7 @@ class Query
 	/**
 	 * Updates data from the chosen table and returns a result set.
 	 *
-	 * @return ResultSet<int, Result>
+	 * @return ResultSet<int, TRow>
 	 */
 	public function updateAndReturn(array $values, array $return = ['*']): ResultSet
 	{

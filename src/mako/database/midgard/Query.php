@@ -34,6 +34,7 @@ use function substr;
  * ORM query builder.
  *
  * @template TClass of ORM
+ * @extends QueryBuilder<TClass>
  * @method \mako\database\midgard\ResultSet<int, TClass> paginate($itemsPerPage = null, array $options = [])
  */
 class Query extends QueryBuilder
@@ -191,6 +192,8 @@ class Query extends QueryBuilder
 
 	/**
 	 * {@inheritDoc}
+	 *
+	 * @return ResultSet<int, TClass>
 	 */
 	#[Override]
 	public function insertMultipleAndReturn(array $rows, array $return): ResultSet
