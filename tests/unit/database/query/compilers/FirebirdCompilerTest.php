@@ -75,6 +75,36 @@ class FirebirdCompilerTest extends TestCase
 	/**
 	 *
 	 */
+	public function testSelectWithOffset(): void
+	{
+		$query = $this->getBuilder();
+
+		$query->where('foo', '=', 1)->ascending('id')->offset(2);
+
+		$query = $query->getCompiler()->select();
+
+		$this->assertEquals('SELECT * FROM "foobar" WHERE "foo" = ? ORDER BY "id" ASC OFFSET 2 ROWS', $query['sql']);
+		$this->assertEquals([1], $query['params']);
+	}
+
+	/**
+	 *
+	 */
+	public function testSelectWithZeroOffset(): void
+	{
+		$query = $this->getBuilder();
+
+		$query->offset(0);
+
+		$query = $query->getCompiler()->select();
+
+		$this->assertEquals('SELECT * FROM "foobar" OFFSET 0 ROWS', $query['sql']);
+		$this->assertEquals([], $query['params']);
+	}
+
+	/**
+	 *
+	 */
 	public function testSelectWithLimitAndOffset(): void
 	{
 		$query = $this->getBuilder();
