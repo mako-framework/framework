@@ -94,17 +94,20 @@ trait LimitPerParentTrait
 	}
 
 	/**
-	 * Combine the two ranges on a copy. An empty range needs no query.
+	 * Returns a limited query for a single parent or null if the requested range is empty.
 	 */
 	protected function limitedQuery(): ?static
 	{
-		$skip = max(0, $this->offset ?? 0);
+		// The ordinary offset skips records within the range requested for the parent
 
+		$skip = max(0, $this->offset ?? 0);
 		$remaining = $this->perParentLimit - $skip;
 
 		if ($remaining <= 0 || $this->limit === 0) {
 			return null;
 		}
+
+		// Clear the per-parent limit on the clone so we don't apply it twice
 
 		$query = clone $this;
 
@@ -120,11 +123,14 @@ trait LimitPerParentTrait
 	}
 
 	/**
-	 * A window cannot refer to aliases defined in the same SELECT. Only add
-	 * an input CTE if the ordering actually uses one of those aliases.
+	 * Returns the selected aliases if any of them are used for ordering.
+	 *
+	 * @return array<string, true>
 	 */
 	protected function orderedAliases(): array
 	{
+		// Use getColumns() to include aliases added by withCountOf() and alongWith()
+
 		$aliases = [];
 
 		foreach ($this->getColumns() as $column) {
@@ -147,6 +153,8 @@ trait LimitPerParentTrait
 			return [];
 		}
 
+		// Return the full set on the first match so we can reuse any other aliases in the ordering
+
 		foreach ($this->orderings as $order) {
 			foreach ((array) $order['column'] as $column) {
 				if (is_string($column) && isset($aliases[$column])) {
@@ -159,15 +167,18 @@ trait LimitPerParentTrait
 	}
 
 	/**
-	 * Keep joined columns and raw expressions in their original scope when
-	 * ordering by a selected alias, including a withCountOf() subquery.
+	 * Makes the ordering columns available to the query that ranks the rows.
 	 *
+	 * @param  array<string, true>        $aliases
 	 * @return array{Query, list<string>}
 	 */
 	protected function projectOrderings(Query $source, array $aliases): array
 	{
 		$ranked = $this->newInstance()->table(static::INPUT_ALIAS)->select([static::INPUT_ALIAS . '.*']);
 		$hidden = [];
+
+		// Keep existing aliases and give the other ordering expressions
+		// temporary names while the joined tables are still in scope
 
 		foreach ($this->orderings as $order) {
 			$columns = (array) $order['column'];
@@ -184,10 +195,14 @@ trait LimitPerParentTrait
 					: "{$column} AS {$alias}";
 
 				$hidden[] = $alias;
+
 				$columns[$index] = $alias;
 			}
 
+			// Only basic orderings take a list of columns
+
 			$order['column'] = is_array($order['column']) ? $columns : $columns[0];
+
 			$ranked->orderings[] = $order;
 		}
 
@@ -195,17 +210,19 @@ trait LimitPerParentTrait
 	}
 
 	/**
-	 * {@inheritDoc}
+	 * Returns the query as a subquery without a separate ORDER BY clause.
 	 */
 	protected function asSubquery(Query $source): Subquery
 	{
+		$source->clearOrderings();
+
 		return new Subquery(static function (&$query) use ($source): void {
 			$query = $source->inSubqueryContext();
 		}, providesBuilderInstance: true);
 	}
 
 	/**
-	 * Rank only eligible rows. Existing CTEs and ordinary pagination stay outside.
+	 * Returns the requested rows for each parent in the batch.
 	 */
 	protected function rankedRows(array $fetchMode): array
 	{
@@ -219,22 +236,29 @@ trait LimitPerParentTrait
 			throw new DatabaseException('Per-parent limits cannot be combined with DISTINCT, grouping, set operations or locks.');
 		}
 
-		[$column, $key] = $this->parentPartition;
+		[$partitionBy, $parentKey] = $this->parentPartition;
 
 		$hidden = [];
 
-		$outer = $this->newInstance()->table(static::ROWS_ALIAS);
+		// Keep the prefix and existing CTEs on the outer query so they're only added once
 
+		$outer = $this->newInstance()->table(static::ROWS_ALIAS);
 		$source = clone $this;
 
 		$source->prefix = null;
-		$source->limit = $source->offset = null;
 		$source->commonTableExpressions = $outer->getCommonTableExpressions();
 
-		$outer->commonTableExpressions = $this->commonTableExpressions;
 		$outer->prefix = $this->prefix;
+		$outer->commonTableExpressions = $this->commonTableExpressions;
+
+		// Apply the ordinary limit and offset after selecting the rows for each parent
+
+		$source->limit = $source->offset = null;
+
 		$outer->limit = $this->limit;
 		$outer->offset = $this->offset;
+
+		// Avoid selecting columns with the same name from joined tables
 
 		if ($source->columns === ['*']) {
 			$source->select(["{$this->table}.*"]);
@@ -244,28 +268,39 @@ trait LimitPerParentTrait
 			$source->ascending("{$this->table}.{$this->model->getPrimaryKey()}");
 		}
 		elseif (($aliases = $this->orderedAliases()) !== []) {
+			// ROW_NUMBER() can't use aliases defined in the same SELECT so we
+			// have to select them in a separate CTE before ranking the rows
+
 			[$projected, $hidden] = $this->projectOrderings($source, $aliases);
 
-			$outer->with(static::INPUT_ALIAS, [], $this->asSubquery($source->clearOrderings()));
+			$outer->with(static::INPUT_ALIAS, [], $this->asSubquery($source));
+
+			// The parent key is now a column of the input CTE
+
 			$source = $projected;
-			$column = $key;
+			$partitionBy = $parentKey;
 		}
 
-		['sql' => $sql, 'params' => $params] = $source->compiler->rowNumber($column, static::RANK_ALIAS);
+		['sql' => $sql, 'params' => $params] = $source->compiler->rowNumber($partitionBy, static::RANK_ALIAS);
 
 		$source->columns[] = new Raw($sql, $params);
 
 		$hidden[] = static::RANK_ALIAS;
 
-		$outer->with(static::ROWS_ALIAS, [], $this->asSubquery($source->clearOrderings()));
+		$outer->with(static::ROWS_ALIAS, [], $this->asSubquery($source));
+
+		// Row numbers start at one so limitPerParent(3, 2) keeps rows 3 to 5 for each parent
 
 		if ($this->perParentOffset > 0) {
 			$outer->where(static::RANK_ALIAS, '>', $this->perParentOffset);
 		}
 
-		$outer->where(static::RANK_ALIAS, '<=', $this->perParentOffset + $this->perParentLimit)->ascending([$key, static::RANK_ALIAS]);
+		$outer->where(static::RANK_ALIAS, '<=', $this->perParentOffset + $this->perParentLimit)
+		->ascending([$parentKey, static::RANK_ALIAS]);
 
 		$results = $outer->fetchAll(false, ...$fetchMode);
+
+		// Remove the columns added for ranking before hydrating the models
 
 		foreach ($results as &$row) {
 			foreach ($hidden as $name) {
