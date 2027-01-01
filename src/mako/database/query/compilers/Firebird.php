@@ -66,9 +66,13 @@ class Firebird extends Compiler
 	#[Override]
 	protected function limit(?int $limit): string
 	{
-		$offset = $this->query->getOffset();
+		if ($limit === null) {
+			return '';
+		}
 
-		return ($offset === null) ? (($limit === null) ? '' : ' ROWS 1') : ' ROWS ' . ($offset + 1);
+		$offset = $this->query->getOffset() ?? 0;
+
+		return ' ROWS ' . ($offset + 1) . ' TO ' . ($offset + $limit);
 	}
 
 	/**
@@ -77,9 +81,11 @@ class Firebird extends Compiler
 	#[Override]
 	protected function offset(?int $offset): string
 	{
-		$limit = $this->query->getLimit();
+		if ($offset !== null && $this->query->getLimit() === null) {
+			return " OFFSET {$offset} ROWS";
+		}
 
-		return ($limit === null) ? '' : ' TO ' . ($limit + (($offset === null) ? 0 : $offset));
+		return '';
 	}
 
 	/**

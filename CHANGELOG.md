@@ -17,6 +17,14 @@
 
 --------------------------------------------------------
 
+### 13.0.3 <small>(2027-01-01)</small>
+
+#### Bugfixes
+
+* Fixed a bug in the Firebird query compiler that caused `offset` to return incorrect results when used without `limit`.
+
+--------------------------------------------------------
+
 ### 13.0.2 <small>(2026-12-31)</small>
 
 #### Bugfixes
