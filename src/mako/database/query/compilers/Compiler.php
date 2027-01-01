@@ -719,6 +719,24 @@ class Compiler
 	}
 
 	/**
+	 * Compiles a partitioned row number using the query's ordering.
+	 *
+	 * @return array{sql: string, params: array}
+	 */
+	public function rowNumber(string $partitionBy, string $alias): array
+	{
+		$compiler = clone $this;
+
+		$compiler->params = [];
+
+		$orderings = $compiler->orderings($this->query->getOrderings());
+
+		$sql = "ROW_NUMBER() OVER (PARTITION BY {$this->columnName($partitionBy)}{$orderings}) AS {$this->escapeIdentifier($alias)}";
+
+		return ['sql' => $sql, 'params' => $compiler->params];
+	}
+
+	/**
 	 * Compiles HAVING conditions.
 	 */
 	protected function havingCondictions(array $havings): string

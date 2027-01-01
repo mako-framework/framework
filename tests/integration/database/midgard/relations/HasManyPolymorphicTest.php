@@ -216,4 +216,20 @@ class HasManyPolymorphicTest extends ORMTestCase
 
 		$this->assertEquals('SELECT *, (SELECT COUNT(*) FROM "polymorphic_comments" WHERE "polymorphic_comments"."commentable_type" = \'\mako\tests\integration\database\midgard\relations\HasManyPolymorphicArticle\' AND "polymorphic_comments"."commentable_id" = "articles"."id") AS "comments_count" FROM "articles" WHERE "id" = 1 LIMIT 1', $this->connectionManager->getConnection('sqlite')->getLog()[0]['query']);
 	}
+
+	/**
+	 *
+	 */
+	public function testLimitPerParentOnlyRanksTheMatchingType(): void
+	{
+		$this->connectionManager->getConnection()->getPDO()->exec("INSERT INTO polymorphic_comments (id, user_id, created_at, comment, commentable_type, commentable_id) VALUES (5, 1, '', '', 'other', 1)");
+
+		$articles = (new HasManyPolymorphicArticle)->including(['comments' => function ($query): void {
+			$query->descending('id')->limitPerParent(1);
+		}])->ascending('id')->all();
+
+		$this->assertSame([2], $articles[0]->comments->pluck('id'));
+		$this->assertSame([3], $articles[1]->comments->pluck('id'));
+		$this->assertSame([4], $articles[2]->comments->pluck('id'));
+	}
 }
